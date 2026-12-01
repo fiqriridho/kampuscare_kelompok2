@@ -10,6 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import useAuth, { getAuthToken } from './src/hooks/useAuth';
 import useReports from './src/hooks/useReports';
 import useNotifications from './src/hooks/useNotifications';
+import { AppStateProvider, useAppState } from './src/context/AppStateContext';
 import { scheduleReportSuccessNotification } from './src/services/notificationService';
 import ReportDetailScreen from './src/components/ReportDetailScreen';
 import AuthScreen from './src/app/AuthScreen';
@@ -19,10 +20,18 @@ import ReportsScreen from './src/app/ReportsScreen';
 import ProfileScreen from './src/app/ProfileScreen';
 import BottomNavigation from './src/components/BottomNavigation';
 
-export default function App() {
+function AppContent() {
   const [isCameraFullscreen, setIsCameraFullscreen] = useState(false);
   const [authToken, setAuthToken] = useState(null);
   const [selectedReportId, setSelectedReportId] = useState(null);
+
+  const {
+    isDark,
+    colors,
+    isHydrated,
+    notificationsEnabled,
+    registerForegroundCallback,
+  } = useAppState();
 
   const {
     activeTab,
@@ -94,11 +103,22 @@ export default function App() {
 
   const createReportWithNotification = useCallback(async (reportDetails) => {
     const report = await createReport(reportDetails);
-    scheduleReportSuccessNotification(report?.id).catch((error) => {
-      console.warn('Laporan terkirim, tetapi notifikasi gagal dijadwalkan:', error);
-    });
+    if (notificationsEnabled) {
+      scheduleReportSuccessNotification(report?.id).catch((error) => {
+        console.warn('Laporan terkirim, tetapi notifikasi gagal dijadwalkan:', error);
+      });
+    }
     return report;
-  }, [createReport]);
+  }, [createReport, notificationsEnabled]);
+
+  // Task 03: Segarkan data laporan ketika aplikasi kembali ke foreground dari background
+  useEffect(() => {
+    return registerForegroundCallback(() => {
+      if (isAuthenticated) {
+        fetchReports();
+      }
+    });
+  }, [registerForegroundCallback, isAuthenticated, fetchReports]);
 
   // Ambil token untuk preview foto authenticated
   useEffect(() => {
@@ -110,13 +130,15 @@ export default function App() {
   }, [isAuthenticated]);
 
   // ----------------------------------------------------
-  // LOADING SPLASH SCREEN SAAT MEMERIKSA SESI
+  // LOADING SPLASH SCREEN SAAT MEMERIKSA SESI & HYDRATION
   // ----------------------------------------------------
-  if (isLoadingSession) {
+  if (isLoadingSession || !isHydrated) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#4F46E5" />
-        <Text style={styles.loadingText}>Memeriksa status sesi...</Text>
+      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.accent} />
+        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
+          Memeriksa status sesi...
+        </Text>
       </View>
     );
   }
@@ -159,12 +181,12 @@ export default function App() {
 
   return (
     <SafeAreaView
-      style={styles.safeArea}
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
       edges={isCameraFullscreen ? [] : ['top', 'right', 'bottom', 'left']}
     >
       <StatusBar
-        barStyle="dark-content"
-        backgroundColor="#F8FAFC"
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={colors.background}
         hidden={isCameraFullscreen}
       />
 
@@ -236,6 +258,14 @@ export default function App() {
         />
       )}
     </SafeAreaView>
+  );
+}
+
+export default function App() {
+  return (
+    <AppStateProvider>
+      <AppContent />
+    </AppStateProvider>
   );
 }
 

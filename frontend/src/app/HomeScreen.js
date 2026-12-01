@@ -13,6 +13,7 @@ import { mockReports } from '../constants/mockData';
 import ClassroomCard from '../components/ClassroomCard';
 import ReportCard from '../components/ReportCard';
 import useRooms from '../hooks/useRooms';
+import { useAppState } from '../context/AppStateContext';
 
 export default function HomeScreen({
   userProfile,
@@ -20,6 +21,8 @@ export default function HomeScreen({
   isLoadingReports = false,
   onNavigateReports,
 }) {
+  const { displayName, isDark, colors, appState } = useAppState();
+  const effectiveName = displayName || userProfile?.name || 'Mahasiswa';
   const {
     rooms,
     isLoadingRooms,
@@ -43,7 +46,7 @@ export default function HomeScreen({
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.background }]}
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl
@@ -56,11 +59,14 @@ export default function HomeScreen({
     >
       {/* Header */}
       <View style={styles.header}>
-        <View>
-          <Text style={styles.greetingText}>
-            Halo, {userProfile?.name || 'Mahasiswa'} 👋
+        <View style={{ flex: 1, paddingRight: 12 }}>
+          <Text style={[styles.greetingText, { color: colors.textSecondary }]}>
+            Halo, {effectiveName} 👋
           </Text>
-          <Text style={styles.brandTitle}>KampusCare</Text>
+          <Text style={[styles.brandTitle, { color: colors.textPrimary }]}>KampusCare</Text>
+          <Text style={[styles.lifecycleMetaText, { color: colors.textSecondary }]}>
+            Tema: {isDark ? 'Gelap' : 'Terang'} · Lifecycle: {appState.toUpperCase()}
+          </Text>
         </View>
         <Image
           source={{
@@ -73,7 +79,7 @@ export default function HomeScreen({
       </View>
 
       {/* Main Menu Shortcuts / Hero Cards */}
-      <Text style={styles.sectionTitle}>Menu Utama</Text>
+      <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Menu Utama</Text>
       <View style={styles.menuContainer}>
         <TouchableOpacity
           style={[styles.menuCard, { backgroundColor: '#4F46E5' }]}
@@ -199,6 +205,12 @@ const styles = StyleSheet.create({
     fontSize: 26,
     fontWeight: '800',
     color: '#1E293B',
+  },
+  lifecycleMetaText: {
+    fontSize: 11,
+    color: '#64748B',
+    marginTop: 2,
+    fontWeight: '600',
   },
   headerAvatar: {
     width: 48,
