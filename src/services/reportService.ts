@@ -80,6 +80,17 @@ export const reportService = {
   },
 };
 
+// Langkah 2 — Buat Tabel facility_reports
+
+// Klik New Table, lalu isi:
+
+// Kolom	Tipe	Keterangan
+// id	uuid	Primary key, aktifkan Is Primary Key dan Default Value: gen_random_uuid()
+// location	text	Lokasi/ruangan yang dilaporkan
+// description	text	Deskripsi kendala
+// user_id	uuid	Nullable — siapa yang melapor
+// created_at	timestamptz	Default Value: now()
+
 // Langkah 3 — Atur RLS (Row Level Security)
 
 // Masuk ke Authentication → Policies → pilih tabel facility_reports.
@@ -103,3 +114,74 @@ export const reportService = {
 // FOR SELECT
 // TO authenticated
 // USING (true);
+
+
+
+// Jika soal live coding menyuruh **membuat tabel baru di Supabase yang inputnya 1 teks saja** (misalnya tabel `notes` dengan kolom `text` atau `message`), cukup lakukan 4 langkah singkat berikut tanpa membuat file dari nol:
+
+// ### 1. Buat Tabel di Dashboard Supabase (1 Menit)
+
+// 1. Buka **Table Editor → New Table**.
+// 2. Isi nama tabel sesuai soal (misal: `notes`).
+// 3. Pastikan kolomnya ada:
+// * `id` (`uuid`, Primary Key, default `gen_random_uuid()` — sudah otomatis).
+// * `created_at` (`timestamptz`, default `now()` — sudah otomatis).
+// * Tambah 1 kolom baru sesuai soal, misal **`message`** dengan tipe **`text`**.
+
+
+// 4. **Matikan centang Enable RLS** (kecuali soal secara khusus menyuruh pakai RLS), lalu klik **Save**.
+
+// ---
+
+// ### 2. Ganti Nama Tabel & Kolom di `src/services/reportService.ts`
+
+// Buka `src/services/reportService.ts`, lalu sesuaikan 3 bagian ini saja:
+
+// ```ts
+// // 1. Ganti nama tabel
+// export const CLOUD_TABLE_NAME = "notes";
+
+// // 2. Sesuaikan nama kolom di interface
+// export interface FacilityReportRow {
+//   id: string;
+//   message: string;
+//   created_at: string;
+// }
+
+// export interface CreateFacilityReportInput {
+//   message: string;
+// }
+
+// ```
+
+// Lalu di fungsi `getReports()` dan `createReport()` di dalam file yang sama, ubah kolom yang dipilih/dimasukkan menjadi `message`:
+
+// * Di `getReports()`: `.select("id, message, created_at").order("created_at", { ascending: false })`
+// * Di `createReport()`: `.insert([{ message: input.message.trim() }])`
+
+// ---
+
+// ### 3. Sesuaikan Form Input di `src/app/laporan-kerusakan.tsx`
+
+// Buka `src/app/laporan-kerusakan.tsx` (atau duplikat file ini jika soal minta route baru):
+
+// * Cukup pakai **1 state** saja: `const [message, setMessage] = useState("");` (hapus atau abaikan input kedua).
+// * Di `handleSubmit()`, panggil `await reportService.createReport({ message });`.
+// * Sisakan **1 `TextInput**` saja di bagian JSX yang terhubung ke `value={message}` dan `onChangeText={setMessage}`.
+
+// ---
+
+// ### 4. Sesuaikan Tampilan List di `src/app/index.tsx`
+
+// Cari bagian `FlatList` (`Laporan Fasilitas (Cloud)`) di `src/app/index.tsx`, lalu ubah bagian `renderItem` agar menampilkan `item.message`:
+
+// ```tsx
+// renderItem={({ item }) => (
+//   <View style={styles.reportCard}>
+//     <Text style={styles.reportTitle}>{item.message}</Text>
+//   </View>
+// )}
+
+// ```
+
+// Setelah keempat langkah ini disimpan, aplikasi sudah langsung bisa mengirim 1 teks ke tabel baru, memunculkan `Alert`, dan menampilkannya terurut dari yang paling baru di layar utama.
