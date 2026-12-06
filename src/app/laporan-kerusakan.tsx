@@ -14,15 +14,19 @@ import {
   View,
 } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
+import * as ImagePicker from "expo-image-picker";
 import { File as ExpoFile } from "expo-file-system";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { Ionicons } from "@expo/vector-icons";
 
 import { DAMAGE_TYPES } from "../data/damageTypes";
 import { useAuth } from "../context/AuthContext";
 import { useReportDraft } from "../context/ReportDraftContext";
 import { localReportService } from "../services/localReportService";
+import { compressPhoto } from "../services/photoService";
 import { styles as globalStyles } from "../style/UIstyles";
+import { colors } from "../theme/colors";
 
 const MAX_DOCUMENT_SIZE = 5 * 1024 * 1024;
 const ALLOWED_DOCUMENT_TYPES = [
@@ -57,6 +61,7 @@ export default function LaporanKerusakanScreen() {
   const { draft, updateDraft, clearDraft } = useReportDraft();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPickingDocument, setIsPickingDocument] = useState(false);
+  const [isPickingPhoto, setIsPickingPhoto] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
 
   useEffect(() => {
@@ -67,6 +72,34 @@ export default function LaporanKerusakanScreen() {
 
   const setFieldError = (field: FormField, message?: string) => {
     setErrors((current) => ({ ...current, [field]: message }));
+  };
+
+  const handlePickPhoto = async () => {
+    if (isPickingPhoto || isSubmitting || draft.photoUris.length >= 3) return;
+    setIsPickingPhoto(true);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: false,
+        quality: 0.85,
+      });
+      if (result.canceled) return;
+
+      const asset = result.assets?.[0];
+      if (!asset?.uri) {
+        throw new Error("Foto tidak dapat diakses dari perangkat.");
+      }
+      const photoUri = await compressPhoto(asset.uri, asset.width, asset.height);
+      updateDraft({ photoUris: [...draft.photoUris, photoUri] });
+      setFieldError("photos");
+    } catch (error) {
+      Alert.alert(
+        "Gagal Memilih Foto",
+        error instanceof Error ? error.message : "Foto tidak dapat diakses."
+      );
+    } finally {
+      setIsPickingPhoto(false);
+    }
   };
 
   const handlePickDocument = async () => {
@@ -84,12 +117,7 @@ export default function LaporanKerusakanScreen() {
       const asset = result.assets[0];
       const extension = `.${asset.name.split(".").pop()?.toLowerCase() ?? ""}`;
       const mimeType = asset.mimeType?.toLowerCase() ?? "";
-      if (
-        !ALLOWED_EXTENSIONS.includes(extension) ||
-        (mimeType &&
-          mimeType !== "application/octet-stream" &&
-          !ALLOWED_DOCUMENT_TYPES.includes(mimeType))
-      ) {
+      if (!ALLOWED_EXTENSIONS.includes(extension)) {
         Alert.alert(
           "Format Tidak Didukung",
           "Pilih file PDF, JPG, PNG, DOC, atau DOCX."
@@ -97,14 +125,15 @@ export default function LaporanKerusakanScreen() {
         return;
       }
 
+      const reportedSize =
+        Platform.OS === "web" ? asset.file?.size ?? asset.size : asset.size;
       const fileSize =
-        asset.size ??
-        (Platform.OS === "web" && asset.file
-          ? asset.file.size
+        reportedSize && reportedSize > 0
+          ? reportedSize
           : Platform.OS === "web"
             ? undefined
-            : new ExpoFile(asset.uri).size);
-      if (fileSize === undefined || fileSize <= 0) {
+            : new ExpoFile(asset.uri).size;
+      if (!fileSize || fileSize <= 0) {
         Alert.alert(
           "Ukuran File Tidak Diketahui",
           "File tidak dapat diperiksa. Silakan pilih file lain."
@@ -186,15 +215,13 @@ export default function LaporanKerusakanScreen() {
 
       clearDraft();
       router.replace({
-        pathname: "/(tabs)/profil",
-        params: { showHistory: "1" },
+        pathname: "/riwayat-pelaporan",
+        params: { afterSubmit: "1" },
       });
     } catch (error) {
       Alert.alert(
-        "Gagal Menyimpan Laporan",
-        error instanceof Error
-          ? error.message
-          : "Laporan tidak dapat disimpan di perangkat."
+        "Gagal Mengirim Laporan",
+        error instanceof Error ? error.message : "Laporan gagal disimpan."
       );
     } finally {
       setIsSubmitting(false);
@@ -209,13 +236,13 @@ export default function LaporanKerusakanScreen() {
     <SafeAreaView style={globalStyles.container}>
       <StatusBar style="dark" />
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
       >
         <ScrollView
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 40 }}
+          contentContainerStyle={{ paddingBottom: 24 }}
         >
           <View style={globalStyles.content}>
             <TouchableOpacity
@@ -224,7 +251,10 @@ export default function LaporanKerusakanScreen() {
               style={formStyles.backButton}
               disabled={isSubmitting}
             >
-              <Text style={formStyles.backButtonText}>‹ Kembali</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", minHeight: 44, gap: 4 }}>
+                <Ionicons name="chevron-back" size={24} color={colors.primary800} />
+                <Text style={formStyles.backButtonText}>Kembali</Text>
+              </View>
             </TouchableOpacity>
 
             <View style={globalStyles.card}>
@@ -238,7 +268,7 @@ export default function LaporanKerusakanScreen() {
                 <TextInput
                   style={globalStyles.formInput}
                   placeholder="Contoh: GKB 2"
-                  placeholderTextColor="#94A3B8"
+                  placeholderTextColor={colors.textMuted}
                   value={draft.building}
                   onChangeText={(building) => {
                     updateDraft({ building });
@@ -255,7 +285,7 @@ export default function LaporanKerusakanScreen() {
                 <TextInput
                   style={globalStyles.formInput}
                   placeholder="Contoh: Ruang 308"
-                  placeholderTextColor="#94A3B8"
+                  placeholderTextColor={colors.textMuted}
                   value={draft.room}
                   onChangeText={(room) => {
                     updateDraft({ room });
@@ -314,7 +344,7 @@ export default function LaporanKerusakanScreen() {
                 <TextInput
                   style={globalStyles.formTextArea}
                   placeholder="Jelaskan kerusakan yang ditemukan (minimal 10 karakter)..."
-                  placeholderTextColor="#94A3B8"
+                  placeholderTextColor={colors.textMuted}
                   multiline
                   numberOfLines={4}
                   value={draft.description}
@@ -335,7 +365,7 @@ export default function LaporanKerusakanScreen() {
                   Foto Kerusakan * ({draft.photoUris.length}/3)
                 </Text>
                 <Text style={globalStyles.sectionDescription}>
-                  Satu foto sudah cukup. Foto tambahan tidak wajib.
+                  Pilih foto dari galeri sistem atau ambil dengan kamera. Maksimal 3 foto.
                 </Text>
                 {draft.photoUris.length > 0 ? (
                   <ScrollView
@@ -370,26 +400,47 @@ export default function LaporanKerusakanScreen() {
                     ))}
                   </ScrollView>
                 ) : null}
-                {draft.photoUris.length === 0 ? (
-                  <TouchableOpacity
-                    style={[
-                      formStyles.outlineButton,
-                      isSubmitting && formStyles.disabledButton,
-                    ]}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/(tabs)/kamera",
-                        params: { source: "form" },
-                      })
-                    }
-                    disabled={isSubmitting}
-                    accessibilityRole="button"
-                    accessibilityState={{ disabled: isSubmitting }}
-                  >
-                    <Text style={formStyles.outlineButtonText}>
-                      Ambil Foto dengan Kamera
-                    </Text>
-                  </TouchableOpacity>
+                {draft.photoUris.length < 3 ? (
+                  <View style={formStyles.photoActions}>
+                    <TouchableOpacity
+                      style={[
+                        formStyles.outlineButton,
+                        isPickingPhoto && formStyles.disabledButton,
+                      ]}
+                      onPress={() => void handlePickPhoto()}
+                      disabled={isPickingPhoto || isPickingDocument || isSubmitting}
+                      accessibilityRole="button"
+                      accessibilityState={{
+                        disabled: isPickingPhoto || isPickingDocument || isSubmitting,
+                      }}
+                    >
+                      <Text style={formStyles.outlineButtonText}>
+                        {isPickingPhoto ? "Memilih Foto..." : "Pilih Foto dari Galeri"}
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[
+                        formStyles.outlineButton,
+                        (isPickingPhoto || isPickingDocument || isSubmitting) &&
+                          formStyles.disabledButton,
+                      ]}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/(tabs)/kamera",
+                          params: { source: "form" },
+                        })
+                      }
+                      disabled={isPickingPhoto || isPickingDocument || isSubmitting}
+                      accessibilityRole="button"
+                      accessibilityState={{
+                        disabled: isPickingPhoto || isPickingDocument || isSubmitting,
+                      }}
+                    >
+                      <Text style={formStyles.outlineButtonText}>
+                        Ambil Foto dengan Kamera
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
                 ) : null}
                 {errors.photos ? <FieldError message={errors.photos} /> : null}
               </View>
@@ -436,37 +487,40 @@ export default function LaporanKerusakanScreen() {
                   </Text>
                 </TouchableOpacity>
                 <Text style={formStyles.helperText}>
-                  PDF, JPG, PNG, DOC, atau DOCX. Maksimal 5 MB.
+                  PDF, JPG, PNG, DOC, atau DOCX. Maksimal 5 MB. Akses hanya ke file yang dipilih.
                 </Text>
               </View>
 
-              <TouchableOpacity
-                style={[
-                  globalStyles.submitButton,
-                  (isSubmitting || isPickingDocument) && formStyles.disabledButton,
-                ]}
-                activeOpacity={0.85}
-                onPress={() => void handleSubmit()}
-                disabled={isSubmitting || isPickingDocument}
-                accessibilityRole="button"
-                accessibilityState={{
-                  disabled: isSubmitting || isPickingDocument,
-                }}
-              >
-                {isSubmitting ? (
-                  <View style={formStyles.submitting}>
-                    <ActivityIndicator color="#FFFFFF" />
-                    <Text style={globalStyles.submitButtonText}>
-                      Menyimpan laporan...
-                    </Text>
-                  </View>
-                ) : (
-                  <Text style={globalStyles.submitButtonText}>Simpan Laporan</Text>
-                )}
-              </TouchableOpacity>
             </View>
           </View>
         </ScrollView>
+        <View style={formStyles.submitFooter}>
+          <TouchableOpacity
+            style={[
+              globalStyles.submitButton,
+              (isSubmitting || isPickingDocument || isPickingPhoto) &&
+                formStyles.disabledButton,
+            ]}
+            activeOpacity={0.85}
+            onPress={() => void handleSubmit()}
+            disabled={isSubmitting || isPickingDocument || isPickingPhoto}
+            accessibilityRole="button"
+            accessibilityState={{
+              disabled: isSubmitting || isPickingDocument || isPickingPhoto,
+            }}
+          >
+            {isSubmitting ? (
+              <View style={formStyles.submitting}>
+                <ActivityIndicator color={colors.surface} />
+                <Text style={globalStyles.submitButtonText}>
+                  Menyimpan laporan...
+                </Text>
+              </View>
+            ) : (
+              <Text style={globalStyles.submitButtonText}>Simpan Laporan</Text>
+            )}
+          </TouchableOpacity>
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -523,9 +577,7 @@ const formStyles = StyleSheet.create({
     marginBottom: 10,
   },
   backButtonText: {
-    color: "#7F1D1D",
-    fontSize: 15,
-    fontWeight: "700",
+    color: colors.primary800,
   },
   options: {
     flexDirection: "row",
@@ -536,46 +588,41 @@ const formStyles = StyleSheet.create({
     minHeight: 44,
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: colors.border,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
   },
   selectedOption: {
-    borderColor: "#7F1D1D",
-    backgroundColor: "#FFF1F2",
+    borderColor: colors.primary800,
+    backgroundColor: colors.errorSurface,
   },
   optionText: {
-    color: "#334155",
-    fontSize: 13,
+    color: colors.textBody,
     fontWeight: "600",
   },
   selectedOptionText: {
-    color: "#7F1D1D",
-    fontWeight: "800",
+    color: colors.primary800,
   },
   fieldError: {
-    color: "#9F1239",
+    color: colors.errorText,
     marginTop: 6,
-    fontSize: 12,
   },
   outlineButton: {
     minHeight: 48,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#7F1D1D",
+    borderColor: colors.primary800,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
     marginTop: 8,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
   },
   outlineButtonText: {
-    color: "#7F1D1D",
-    fontSize: 14,
-    fontWeight: "700",
+    color: colors.primary800,
   },
   disabledButton: {
     opacity: 0.55,
@@ -583,6 +630,9 @@ const formStyles = StyleSheet.create({
   photoList: {
     gap: 12,
     paddingVertical: 8,
+  },
+  photoActions: {
+    gap: 8,
   },
   photoItem: {
     alignItems: "center",
@@ -592,7 +642,7 @@ const formStyles = StyleSheet.create({
     width: 112,
     height: 112,
     borderRadius: 12,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: colors.border,
   },
   removePhoto: {
     minHeight: 40,
@@ -600,9 +650,7 @@ const formStyles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   removePhotoText: {
-    color: "#9F1239",
-    fontSize: 12,
-    fontWeight: "700",
+    color: colors.errorText,
   },
   documentCard: {
     flexDirection: "row",
@@ -610,30 +658,36 @@ const formStyles = StyleSheet.create({
     gap: 10,
     padding: 12,
     borderRadius: 10,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: colors.border,
   },
   documentName: {
-    color: "#0F172A",
-    fontSize: 13,
-    fontWeight: "700",
+    color: colors.textStrong,
   },
   documentSize: {
-    color: "#64748B",
-    fontSize: 12,
+    color: colors.textMuted,
     marginTop: 4,
   },
   removeDocument: {
-    color: "#9F1239",
-    fontWeight: "700",
+    color: colors.errorText,
     minHeight: 44,
     textAlignVertical: "center",
   },
   helperText: {
-    color: "#64748B",
-    fontSize: 12,
+    color: colors.textMuted,
     marginTop: 6,
+  },
+  submitFooter: {
+    width: "100%",
+    maxWidth: 1080,
+    alignSelf: "center",
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    backgroundColor: colors.surface,
   },
   submitting: {
     flexDirection: "row",

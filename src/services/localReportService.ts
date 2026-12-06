@@ -23,6 +23,15 @@ export type SaveLocalReportInput = {
 const createReportId = () =>
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
+const createTicketCode = (id: string) =>
+  `KC-${id.replace(/-/g, "").slice(-8).toUpperCase()}`;
+
+const normalizeLocalReport = (report: FacilityReportRow): FacilityReportRow => ({
+  ...report,
+  status: report.status ?? "dikirim",
+  ticket_code: report.ticket_code ?? createTicketCode(report.id),
+});
+
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === "string");
 
@@ -223,6 +232,8 @@ const saveNativeReport = async (
       document_size: input.document?.size ?? null,
       user_id: input.userId,
       created_at: new Date().toISOString(),
+      status: "dikirim",
+      ticket_code: createTicketCode(id),
     };
     const existingReports = await getNativeReports();
     await writeNativeReports([...existingReports, report]);
@@ -267,6 +278,8 @@ const saveWebReportForUser = async (
     document_size: input.document?.size ?? null,
     user_id: input.userId,
     created_at: new Date().toISOString(),
+    status: "dikirim",
+    ticket_code: createTicketCode(id),
   };
   await saveWebReport(report);
   return report;
@@ -297,10 +310,23 @@ export const localReportService = {
       .sort(
         (left, right) =>
           Date.parse(right.created_at) - Date.parse(left.created_at)
-      );
+      )
+      .map(normalizeLocalReport);
     return {
       reports: reports.slice(0, 20),
       count: reports.length,
     };
+  },
+
+  async getUserReportById(
+    reportId: string,
+    userId: string
+  ): Promise<FacilityReportRow | null> {
+    const allReports =
+      Platform.OS === "web" ? await getWebReports() : await getNativeReports();
+    const report = allReports.find(
+        (report) => report.id === reportId && report.user_id === userId
+      ) ?? null;
+    return report ? normalizeLocalReport(report) : null;
   },
 };

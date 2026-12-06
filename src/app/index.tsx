@@ -4,13 +4,13 @@ import { useAuth } from "../context/AuthContext";
 
 export default function IndexRedirect() {
   const router = useRouter();
-  const { isAuthenticated, isReady } = useAuth();
+  const { isReady } = useAuth();
 
   useEffect(() => {
     if (isReady) {
-      router.replace(isAuthenticated ? "/(tabs)/dashboard" : "/login");
+      router.replace("/login");
     }
-  }, [isAuthenticated, isReady, router]);
+  }, [isReady, router]);
 
   return null;
 }

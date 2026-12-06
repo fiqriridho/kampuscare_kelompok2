@@ -1,76 +1,66 @@
 import React, { useEffect } from "react";
 import { Tabs, useRouter } from "expo-router";
 import { Text, View, type ColorValue } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../../context/AuthContext";
+import { colors } from "../../theme/colors";
+import { typography } from "../../theme/typography";
 
 function TabIcon({
-  glyph,
+  name,
   color,
   size,
+  focused = false,
+  label,
   prominent = false,
 }: {
-  glyph: string;
+  name: React.ComponentProps<typeof Ionicons>["name"];
   color: ColorValue;
   size: number;
+  focused?: boolean;
+  label?: string;
   prominent?: boolean;
 }) {
   if (prominent) {
     return (
       <View
         style={{
-          width: 48,
-          height: 48,
-          borderRadius: 24,
-          marginTop: -19,
+          width: 56,
+          height: 56,
+          borderRadius: 28,
+          marginTop: -20,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: "#7F1D1D",
+          backgroundColor: colors.primary800,
           borderWidth: 3,
-          borderColor: "#FFFFFF",
+          borderColor: colors.surface,
         }}
       >
-        <Text style={{ color: "#FFFFFF", fontSize: 27, lineHeight: 32 }}>
-          {glyph}
-        </Text>
+        <Ionicons name={name} size={28} color={colors.surface} />
       </View>
     );
   }
-  if (glyph === "profile") {
+  const iconColor = typeof color === "string" ? color : colors.textMuted;
+  if (focused && label) {
     return (
       <View
         style={{
-          width: 22,
-          height: 22,
+          minHeight: 40,
+          flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
-          gap: 2,
+          gap: 8,
+          paddingHorizontal: 12,
+          borderRadius: 20,
+          backgroundColor: colors.primary800,
         }}
       >
-        <View
-          style={{
-            width: 8,
-            height: 8,
-            borderRadius: 4,
-            backgroundColor: color,
-          }}
-        />
-        <View
-          style={{
-            width: 17,
-            height: 9,
-            borderTopLeftRadius: 9,
-            borderTopRightRadius: 9,
-            backgroundColor: color,
-          }}
-        />
+        <Ionicons name={name} size={20} color={colors.surface} />
+        <Text style={{ ...typography.caption, color: colors.surface }}>{label}</Text>
       </View>
     );
   }
-  return (
-    <Text style={{ color, fontSize: size + 3, lineHeight: size + 7 }}>
-      {glyph}
-    </Text>
-  );
+  return <Ionicons name={name} size={size} color={iconColor} />;
 }
 
 export default function TabLayout() {
@@ -91,15 +81,16 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: "#7F1D1D",
-        tabBarInactiveTintColor: "#64748B",
-        tabBarLabelStyle: { fontSize: 11, fontWeight: "700" },
+        tabBarShowLabel: false,
+        tabBarActiveTintColor: colors.primary600,
+        tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
-          height: 68,
-          paddingTop: 7,
-          paddingBottom: 7,
-          borderTopColor: "#E2E8F0",
-          backgroundColor: "#FFFFFF",
+          height: 72,
+          paddingTop: 8,
+          paddingBottom: 8,
+          borderTopWidth: 1,
+          borderTopColor: colors.border,
+          backgroundColor: colors.surface,
         },
       }}
     >
@@ -108,8 +99,14 @@ export default function TabLayout() {
         options={{
           title: "Dashboard",
           tabBarLabel: "Dashboard",
-          tabBarIcon: ({ color, size }) => (
-            <TabIcon glyph="⌂" color={color} size={size} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <TabIcon
+              name={focused ? "grid" : "grid-outline"}
+              color={color}
+              size={24}
+              focused={focused}
+              label="Dashboard"
+            />
           ),
         }}
       />
@@ -119,7 +116,7 @@ export default function TabLayout() {
           title: "Kamera",
           tabBarLabel: "Kamera",
           tabBarIcon: () => (
-            <TabIcon glyph="◎" color="#FFFFFF" size={28} prominent />
+            <TabIcon name="camera" color={colors.surface} size={28} prominent />
           ),
         }}
       />
@@ -128,8 +125,14 @@ export default function TabLayout() {
         options={{
           title: "Profil",
           tabBarLabel: "Profil",
-          tabBarIcon: ({ color, size }) => (
-            <TabIcon glyph="profile" color={color} size={size} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <TabIcon
+              name={focused ? "person" : "person-outline"}
+              color={color}
+              size={24}
+              focused={focused}
+              label="Profil"
+            />
           ),
         }}
       />

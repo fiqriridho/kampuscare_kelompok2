@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import {
   useFocusEffect,
   useIsFocused,
@@ -18,58 +19,14 @@ import {
 } from "expo-router";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import type { CameraView as CameraViewType } from "expo-camera";
-import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { StatusBar } from "expo-status-bar";
 import { useReportDraft } from "../../context/ReportDraftContext";
-import { File as ExpoFile } from "expo-file-system";
 import { styles as globalStyles } from "../../style/UIstyles";
-
-const MAX_PHOTO_SIZE = 1024 * 1024;
-
-const compressPhoto = async (
-  sourceUri: string,
-  sourceWidth: number,
-  sourceHeight: number
-) => {
-  let uri = sourceUri;
-  let width = sourceWidth;
-  let height = sourceHeight;
-  const passes = [
-    { width: 1600, quality: 0.7 },
-    { width: 1200, quality: 0.6 },
-    { width: 900, quality: 0.5 },
-  ];
-
-  for (const pass of passes) {
-    const targetWidth = Math.min(pass.width, width);
-    const targetHeight = Math.round((height * targetWidth) / width);
-    const context = ImageManipulator.manipulate(uri, {
-      maxWidth: targetWidth,
-      maxHeight: targetHeight,
-    });
-    context.resize({ width: targetWidth });
-    const image = await context.renderAsync();
-    const result = await image.saveAsync({
-      format: SaveFormat.JPEG,
-      compress: pass.quality,
-    });
-    uri = result.uri;
-    width = result.width;
-    height = result.height;
-
-    const size =
-      Platform.OS === "web"
-        ? (await (await fetch(uri)).blob()).size
-        : new ExpoFile(uri).size;
-    if (size <= MAX_PHOTO_SIZE) {
-      return uri;
-    }
-  }
-
-  throw new Error(
-    "Ukuran foto masih lebih dari 1 MB setelah dikompres. Silakan ambil ulang foto."
-  );
-};
+import { Banner } from "../../components/ui/Banner";
+import { colors } from "../../theme/colors";
+import { spacing } from "../../theme/spacing";
+import { typography } from "../../theme/typography";
+import { compressPhoto } from "../../services/photoService";
 
 export default function KameraScreen() {
   const router = useRouter();
@@ -84,6 +41,7 @@ export default function KameraScreen() {
   const [cameraReady, setCameraReady] = useState(false);
   const [capturedUri, setCapturedUri] = useState<string | null>(null);
   const [isCapturing, setIsCapturing] = useState(false);
+  const [isRequestingPermission, setIsRequestingPermission] = useState(false);
   const [facing, setFacing] = useState<"back" | "front">("back");
   const [flash, setFlash] = useState<"on" | "off" | "screen">("off");
   const [error, setError] = useState("");
@@ -111,6 +69,7 @@ export default function KameraScreen() {
 
   const handleRequestPermission = async () => {
     setError("");
+    setIsRequestingPermission(true);
     try {
       await requestPermission();
     } catch (permissionError) {
@@ -119,6 +78,8 @@ export default function KameraScreen() {
           ? permissionError.message
           : "Izin kamera tidak dapat diminta."
       );
+    } finally {
+      setIsRequestingPermission(false);
     }
   };
 
@@ -228,9 +189,7 @@ export default function KameraScreen() {
             onPress={() => router.back()}
             accessibilityRole="button"
           >
-            <Text style={cameraStyles.backButtonText}>
-              ‹ Kembali ke Formulir
-            </Text>
+            <Text style={cameraStyles.backButtonText}>Kembali ke Formulir</Text>
           </TouchableOpacity>
         ) : null}
         <View style={cameraStyles.header}>
@@ -249,27 +208,62 @@ export default function KameraScreen() {
 
         {cameraAvailable === null ? (
           <View style={cameraStyles.message}>
-            <ActivityIndicator color="#7F1D1D" />
-            <Text style={cameraStyles.messageText}>Memeriksa kamera...</Text>
+            <ActivityIndicator color={colors.primary800} />
+            <Text style={cameraStyles.messageTitle}>Memeriksa kamera</Text>
+            <Text style={cameraStyles.messageText}>Mohon tunggu sebentar.</Text>
           </View>
         ) : !cameraAvailable ? (
           <View style={cameraStyles.message}>
+            <View style={cameraStyles.permissionIcon}>
+              <Ionicons name="camera-outline" size={32} color={colors.primary800} />
+            </View>
+            <Text style={cameraStyles.messageTitle}>Kamera tidak tersedia</Text>
             <Text style={cameraStyles.messageText}>
-              Kamera tidak tersedia di perangkat ini.
+              Gunakan perangkat yang memiliki kamera untuk mengambil foto bukti.
             </Text>
           </View>
-        ) : !permission?.granted ? (
+        ) : permission === null ? (
           <View style={cameraStyles.message}>
+            <ActivityIndicator color={colors.primary800} />
+            <Text style={cameraStyles.messageTitle}>Memeriksa izin kamera</Text>
+            <Text style={cameraStyles.messageText}>Mohon tunggu sebentar.</Text>
+          </View>
+        ) : !permission.granted ? (
+          <View style={cameraStyles.message}>
+            <View style={cameraStyles.permissionIcon}>
+              <Ionicons name="camera-outline" size={32} color={colors.primary800} />
+            </View>
+            <Text style={cameraStyles.messageTitle}>Izinkan akses kamera</Text>
             <Text style={cameraStyles.messageText}>
-              KampusCare memerlukan akses kamera untuk memotret bukti kerusakan.
+              Kamera hanya digunakan untuk memotret bukti kerusakan fasilitas.
             </Text>
-            {permission?.canAskAgain !== false
-              ? renderButton(
-                  permission ? "Minta Izin Lagi" : "Izinkan Kamera",
-                  () => void handleRequestPermission()
-                )
-              : null}
-            {renderButton("Buka Pengaturan", () => void handleOpenSettings(), true)}
+            {permission.canAskAgain ? (
+              <View style={cameraStyles.permissionActions}>
+                {renderButton(
+                  isRequestingPermission ? "Meminta izin..." : "Izinkan Kamera",
+                  () => void handleRequestPermission(),
+                  false,
+                  isRequestingPermission
+                )}
+              </View>
+            ) : Platform.OS !== "web" ? (
+              <>
+                <Text style={cameraStyles.permissionHint}>
+                  Izin sudah ditolak. Aktifkan kamera melalui pengaturan perangkat.
+                </Text>
+                <View style={cameraStyles.permissionActions}>
+                  {renderButton(
+                    "Buka Pengaturan",
+                    () => void handleOpenSettings(),
+                    false
+                  )}
+                </View>
+              </>
+            ) : (
+              <Text style={cameraStyles.permissionHint}>
+                Aktifkan izin kamera melalui pengaturan situs di browser, lalu muat ulang halaman.
+              </Text>
+            )}
           </View>
         ) : capturedUri ? (
           <View style={cameraStyles.previewContainer}>
@@ -333,7 +327,7 @@ export default function KameraScreen() {
               </View>
               {isFocused && !cameraReady && !error ? (
                 <View pointerEvents="none" style={cameraStyles.cameraLoading}>
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={colors.surface} />
                   <Text style={cameraStyles.cameraLoadingText}>
                     Menyiapkan kamera...
                   </Text>
@@ -369,7 +363,7 @@ export default function KameraScreen() {
               }}
             >
               {isCapturing ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator color={colors.surface} />
               ) : (
                 <View style={cameraStyles.shutterInner} />
               )}
@@ -377,11 +371,7 @@ export default function KameraScreen() {
           </>
         )}
 
-        {error ? (
-          <Text accessibilityRole="alert" style={cameraStyles.error}>
-            {error}
-          </Text>
-        ) : null}
+        {error ? <Banner variant="error" message={error} /> : null}
       </View>
     </SafeAreaView>
   );
@@ -401,19 +391,16 @@ const cameraStyles = StyleSheet.create({
   },
   headerDescription: {
     marginTop: 5,
-    color: "#64748B",
-    fontSize: 13,
+    color: colors.textMuted,
   },
   photoCount: {
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: "#FFF1F2",
+    backgroundColor: colors.errorSurface,
   },
   photoCountText: {
-    color: "#7F1D1D",
-    fontSize: 12,
-    fontWeight: "800",
+    color: colors.primary800,
   },
   backButton: {
     alignSelf: "flex-start",
@@ -422,16 +409,14 @@ const cameraStyles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   backButtonText: {
-    color: "#7F1D1D",
-    fontSize: 14,
-    fontWeight: "700",
+    color: colors.primary800,
   },
   cameraFrame: {
     flex: 1,
     minHeight: 280,
     borderRadius: 16,
     overflow: "hidden",
-    backgroundColor: "#0F172A",
+    backgroundColor: colors.textStrong,
   },
   cameraPaused: {
     flex: 1,
@@ -440,8 +425,7 @@ const cameraStyles = StyleSheet.create({
     padding: 24,
   },
   cameraPausedText: {
-    color: "#FFFFFF",
-    fontSize: 14,
+    color: colors.surface,
     textAlign: "center",
   },
   cameraBadge: {
@@ -454,9 +438,7 @@ const cameraStyles = StyleSheet.create({
     backgroundColor: "rgba(15, 23, 42, 0.72)",
   },
   cameraBadgeText: {
-    color: "#FFFFFF",
-    fontSize: 10,
-    fontWeight: "800",
+    color: colors.surface,
     letterSpacing: 0.6,
   },
   cameraLoading: {
@@ -466,8 +448,7 @@ const cameraStyles = StyleSheet.create({
     gap: 10,
   },
   cameraLoadingText: {
-    color: "#FFFFFF",
-    fontSize: 13,
+    color: colors.surface,
     fontWeight: "600",
   },
   previewContainer: {
@@ -478,7 +459,7 @@ const cameraStyles = StyleSheet.create({
     flex: 1,
     minHeight: 280,
     borderRadius: 16,
-    backgroundColor: "#0F172A",
+    backgroundColor: colors.textStrong,
   },
   actions: {
     flexDirection: "row",
@@ -492,24 +473,22 @@ const cameraStyles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderRadius: 12,
-    backgroundColor: "#7F1D1D",
+    backgroundColor: colors.primary800,
   },
   secondaryButton: {
-    backgroundColor: "#FFFFFF",
-    borderColor: "#7F1D1D",
+    backgroundColor: colors.surface,
+    borderColor: colors.primary800,
     borderWidth: 1,
   },
   disabledButton: {
     opacity: 0.5,
   },
   buttonText: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "700",
+    color: colors.surface,
     textAlign: "center",
   },
   secondaryButtonText: {
-    color: "#7F1D1D",
+    color: colors.primary800,
   },
   shutterButton: {
     width: 76,
@@ -519,14 +498,14 @@ const cameraStyles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 40,
     borderWidth: 4,
-    borderColor: "#7F1D1D",
-    backgroundColor: "#FFFFFF",
+    borderColor: colors.primary800,
+    backgroundColor: colors.surface,
   },
   shutterInner: {
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: "#7F1D1D",
+    backgroundColor: colors.primary800,
   },
   message: {
     flex: 1,
@@ -536,16 +515,26 @@ const cameraStyles = StyleSheet.create({
     gap: 14,
     padding: 20,
     borderRadius: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
   },
   messageText: {
-    color: "#334155",
-    fontSize: 15,
+    color: colors.textBody,
     lineHeight: 22,
     textAlign: "center",
   },
-  error: {
-    color: "#9F1239",
-    fontSize: 13,
+  messageTitle: { ...typography.heading, color: colors.textStrong, textAlign: "center" },
+  permissionIcon: {
+    width: 72,
+    height: 72,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 36,
+    backgroundColor: colors.primary100,
   },
+  permissionHint: {
+    ...typography.caption,
+    color: colors.textMuted,
+    textAlign: "center",
+  },
+  permissionActions: { width: "100%", flexDirection: "row", gap: spacing.sm },
 });

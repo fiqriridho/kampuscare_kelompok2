@@ -1,342 +1,496 @@
-PRD - Aplikasi Pelaporan Kerusakan Gedung
+PRD - Perombakan Tampilan KampusCare (Tema Merah Profesional)
 6 Des 2026 · @novi
 1. Ringkasan
-KampusCare menambahkan foto kerusakan langsung dari kamera (expo-camera) dan dokumen pendukung (expo-document-picker). Laporan dan lampirannya disimpan lokal di perangkat, lalu dapat dilihat kembali pada Profil.
-Aplikasi memiliki tiga menu utama di bilah bawah: Dashboard (kiri), Kamera (tengah), dan Profil (kanan).
+KampusCare dirombak tampilannya menjadi satu bahasa visual yang profesional: tema merah tua dan merah tegas di atas latar netral, satu keluarga huruf (Plus Jakarta Sans), ikon vektor sebagai pengganti emoji dan simbol teks, serta komponen yang seragam di semua layar. Perombakan ini mengubah tampilan dan tata letak, serta menambah halaman Profil dengan riwayat dan pelacakan laporan; logika login, laporan, kamera, dan unggah dokumen tidak berubah.
 Item
 Keterangan
 Produk
-KampusCare (React Native, Expo Router, Supabase Auth, penyimpanan lokal)
-Fitur
-Pelaporan kerusakan fasilitas gedung dengan lampiran foto dan dokumen
-Library Expo Device Access
-expo-camera (wajib), expo-document-picker (wajib)
-Di luar cakupan
-Lokasi/GPS dan galeri foto
-Acuan
-Modul 5 Pemrograman Mobile: Device Access (v3.1, Agustus 2026)
-Platform
-Android dan iOS (Expo)
-2. Latar Belakang dan Sasaran
-Form laporan sebelumnya menyimpan teks ke Supabase. Laporan kini disimpan lokal agar pengguna dapat melihat riwayatnya di Profil tanpa mengunggah isi laporan dan lampiran ke server.
-Masalah
-• Nama gedung dan ruangan tergabung dalam satu kolom lokasi, sehingga sulit dipilah dan dicari.
-• Jenis kerusakan tidak terstruktur, jadi sulit dipilah per tim teknisi.
-• Tidak ada bukti visual maupun dokumen pendukung (misalnya surat tugas atau hasil inspeksi).
+KampusCare (React Native, Expo Router, Supabase)
+Jenis perubahan
+Redesain visual, perapian konten, dan halaman Profil dengan riwayat serta pelacakan laporan
+Warna utama
+Merah tua #7F1D1D (header, identitas) dan merah aksi #B91C1C (tombol utama)
+Huruf
+Plus Jakarta Sans (Regular, Medium, SemiBold, Bold) lewat expo-font
+Ikon
+Ionicons dari @expo/vector-icons; emoji tidak dipakai
+Layar tercakup
+Login, Daftar, Dashboard, Detail Ruangan, Detail Lokasi, Form Laporan, Kamera, Profil, Riwayat Pelaporan, Lacak Pelaporan, Detail Laporan, bilah bawah
+PRD terkait
+PRD Aplikasi Pelaporan Kerusakan Gedung (fitur kamera, dokumen, bilah bawah)
+2. Kondisi Saat Ini dan Masalah
+Hasil pemeriksaan source code (src/style/UIstyles.ts, src/app/*.tsx) menunjukkan tampilan sudah memakai merah tua #7F1D1D, tetapi nilai visualnya tersebar dan tidak punya aturan baku.
+Aspek
+Temuan
+Dampak
+Warna
+Sekitar 25 kode hex tertulis langsung di banyak file; mayoritas abu-abu slate, merah hanya satu tingkat
+Merah terlihat datar; sulit diganti seragam
+Huruf
+Tidak ada fontFamily; memakai huruf bawaan sistem (Roboto di Android, San Francisco di iOS)
+Tampilan berbeda antar perangkat
+Ukuran huruf
+10 ukuran berbeda (11, 12, 13, 14, 15, 17, 18, 24, 26, 28 px) dan bobot hingga 900
+Hierarki tidak jelas, judul terlalu tebal
+Sudut
+5 nilai borderRadius (10, 12, 14, 16, 20)
+Bentuk komponen tidak konsisten
+Ikon
+Tidak ada pustaka ikon; tombol memakai simbol teks seperti "‹ Batal" dan teks "Tampilkan" dan "Sembunyikan" sebagai ganti ikon pada kolom password
+Tampilan kurang rapi dan kurang profesional
+Emoji
+Tidak ada emoji tertanam di kode saat ini; aturan baku belum ada sehingga mudah muncul lagi di teks
+Perlu larangan tertulis
+Gaya
+Gaya login memakai nama loginX, layar lain memakai gaya lokal dan UIstyles; tidak ada komponen bersama
+Duplikasi dan perubahan harus dilakukan berulang
+Bilah navigasi
+Belum ada bilah bawah
+Navigasi bergantung tombol di beranda
+3. Sasaran dan Ruang Lingkup
 Sasaran
-1.  Setiap laporan memuat nama gedung dan ruangan (diisi sendiri) serta jenis kerusakan (dari pilihan baku).
-2.  Setiap laporan memiliki minimal satu foto yang diambil langsung lewat kamera aplikasi.
-3.  Pelapor dapat melampirkan satu dokumen pendukung bila perlu.
-4.  Mahasiswa memenuhi target Modul 5: mengelola permission dan memakai expo-camera serta expo-document-picker.
+1.  Semua warna, huruf, jarak, dan sudut diambil dari satu file tema; tidak ada nilai hex atau ukuran yang ditulis langsung di layar.
+2.  Tampilan konsisten di Android dan iOS dengan huruf yang sama.
+3.  Tidak ada emoji dan simbol teks sebagai ikon; semua ikon berasal dari Ionicons.
+4.  Semua layar memenuhi kontras teks minimal 4,5:1 dan area sentuh minimal 44 px.
+5.  Hierarki jelas: satu judul layar, satu aksi utama berwarna merah per layar.
 Metrik keberhasilan
 Metrik
+Awal
 Target
-Laporan yang memiliki foto
-90% atau lebih
-Laporan dengan gedung dan jenis kerusakan terisi
-100%
-Waktu mengisi dan mengirim satu laporan
-Kurang dari 2 menit
-Penyimpanan laporan lokal berhasil (tanpa error)
-95% atau lebih
-3. Pengguna dan Skenario
-Peran
-Kebutuhan
-Akses
-Pelapor (mahasiswa, dosen, staf)
-Melaporkan kerusakan dengan cepat dan disertai bukti
-Wajib login (Supabase Auth)
-Tim pemeliharaan
-Tidak menerima laporan lokal dari aplikasi ini
-Laporan hanya tersedia pada perangkat pelapor
-Skenario utama. Dina menemukan proyektor mati di Ruang 308, GKB 2. Ia membuka detail ruangan, menekan "Laporkan Kendala di Ruangan Ini", dan melihat gedung serta ruangan sudah terisi otomatis. Ia memilih jenis kerusakan "Listrik/Elektronik", memotret proyektor dengan kamera aplikasi, menambahkan foto surat peminjaman ruang sebagai dokumen, lalu mengirim laporan.
-4. Ruang Lingkup
-Termasuk (in scope)
-• Navigasi bilah bawah dengan tiga menu (Dashboard, Kamera, Profil); form laporan dengan field terstruktur: gedung, ruangan, jenis kerusakan, tingkat keparahan, deskripsi.
-• Pengambilan foto dengan expo-camera (halaman kamera sendiri, preview, ulangi foto).
-• Unggah dokumen dengan expo-document-picker (PDF, gambar, Word).
-• Penyimpanan laporan dan lampiran secara lokal; riwayat ditampilkan di Profil.
-• Penanganan permission kamera (minta, tolak, buka pengaturan).
-Tidak termasuk (out of scope)
-• Lokasi/GPS (expo-location) dan pemilihan foto dari galeri.
-• Pelacakan status laporan, notifikasi push, dan komentar teknisi.
-• Dashboard admin dan pengeditan atau penghapusan laporan.
-• Sinkronisasi laporan lokal ke server atau perangkat lain.
-5. Kebutuhan Fungsional
-5.1 Field form laporan
-Field
-Tipe
-Wajib
-Aturan
-Nama gedung
-Teks (isi sendiri)
-Ya
-Diketik sendiri oleh pelapor (mis. GKB 2), minimal 2 karakter. Terisi otomatis bila dibuka dari detail ruangan, tetap dapat diubah
-Ruangan
-Teks (isi sendiri)
-Ya
-Diketik sendiri (mis. Ruang 308), minimal 2 karakter. Terisi otomatis dari ruangan terpilih, tetap dapat diubah
-Jenis kerusakan
-Pilihan
-Ya
-Listrik/Elektronik, AC/Pendingin, Air/Sanitasi, Furnitur, Bangunan (atap, dinding, lantai), Jaringan/IT, Lainnya
-Tingkat keparahan
-Pilihan
-Ya
-Ringan, Sedang, Berat
-Deskripsi
-Teks panjang
-Ya
-Minimal 10 karakter, dipangkas spasi (trim)
-Foto kerusakan
-Gambar dari kamera
-Ya
-1 sampai 3 foto
-Dokumen pendukung
-File
-Tidak
-1 file, maksimal 5 MB
-5.2 Fitur kamera (expo-camera)
-ID
-Kebutuhan
-Prioritas
-CAM-01
-Menu Kamera di bilah bawah (tengah) dan tombol "Ambil Foto" pada form membuka halaman kamera (kamera.tsx)
-Wajib
-CAM-02
-Halaman kamera meminta izin lewat useCameraPermissions() sebelum menampilkan CameraView
-Wajib
-CAM-03
-Bila izin ditolak, tampil penjelasan dan tombol "Minta Izin Lagi" serta "Buka Pengaturan" (Linking.openSettings())
-Wajib
-CAM-04
-Tombol rana memanggil takePictureAsync dengan kualitas 0,7 untuk menekan ukuran file
-Wajib
-CAM-05
-Setelah memotret, tampil preview dengan pilihan "Ulangi" dan "Gunakan Foto"
-Wajib
-CAM-06
-Foto yang dipakai tampil sebagai thumbnail di form dan dapat dihapus
-Wajib
-CAM-07
-Tombol ganti kamera depan/belakang (facing)
-Sebaiknya ada
-CAM-08
-Tombol flash (flash on/off)
-Sebaiknya ada
-CAM-09
-Maksimal 3 foto; tombol kamera nonaktif setelah batas tercapai
-Wajib
-5.3 Fitur unggah dokumen (expo-document-picker)
-ID
-Kebutuhan
-Prioritas
-DOC-01
-Tombol "Pilih Dokumen" memanggil getDocumentAsync
-Wajib
-DOC-02
-Tipe file yang diizinkan: PDF, JPG/PNG, DOC/DOCX
-Wajib
-DOC-03
-copyToCacheDirectory: true agar file dapat dibaca dan disalin ke penyimpanan lokal permanen
-Wajib
-DOC-04
-Bila result.canceled bernilai true, form tidak berubah dan tidak ada error
-Wajib
-DOC-05
-Tampilkan nama file, ukuran (KB/MB), dan tombol hapus setelah dipilih
-Wajib
-DOC-06
-File di atas 5 MB ditolak dengan pesan yang jelas
-Wajib
-DOC-07
-Hanya satu dokumen per laporan; memilih ulang menggantikan yang lama
-Wajib
-5.4 Pengiriman laporan
-ID
-Kebutuhan
-Prioritas
-SUB-01
-Validasi field wajib sebelum kirim; pesan error per field
-Wajib
-SUB-02
-Simpan data laporan dan salinan foto/dokumen ke penyimpanan lokal perangkat; jangan unggah isi laporan ke server
-Wajib
-SUB-03
-Tombol kirim nonaktif dan menampilkan loading selama proses
-Wajib
-SUB-04
-Bila penyimpanan lokal gagal, data form tetap ada untuk dicoba lagi dan laporan tidak tampil sebagai berhasil
-Wajib
-SUB-05
-Setelah sukses, tampil konfirmasi dan kembali ke beranda
-Wajib
-5.5 Navigasi bilah bawah (3 menu utama)
-Bilah bawah tampil di semua layar utama dan dibuat dengan tab Expo Router (app/(tabs)/_layout.tsx). Layar login, daftar, detail, dan form laporan berada di luar tab.
-Posisi
-Menu
-Isi layar
-Prioritas
-Kiri
-Dashboard
-Beranda saat ini (index.tsx): sambutan, tombol Lapor Kerusakan, daftar ruangan, dan daftar laporan terbaru dari Supabase
-Wajib
-Tengah
-Kamera
-Langsung membuka kamera (expo-camera). Setelah foto dipakai, aplikasi membuka form laporan dengan foto sudah terlampir
-Wajib
-Kanan
-Profil
-Email pengguna, tombol Keluar (logout), jumlah dan riwayat laporan lokal milik pengguna
-Wajib
-ID
-Kebutuhan
-Prioritas
-NAV-01
-Menu Kamera berada di tengah dengan ikon lebih besar dan warna menonjol sebagai aksi utama
-Wajib
-NAV-02
-Menu aktif ditandai warna dan label; ikon dan label memakai Bahasa Indonesia
-Wajib
-NAV-03
-Pengguna yang belum login diarahkan ke layar login, bukan ke tab
-Wajib
-NAV-04
-Berpindah tab tidak menghapus isian form yang belum terkirim
-Sebaiknya ada
-NAV-05
-Keluar dari Profil mengakhiri sesi Supabase dan kembali ke layar login
-Wajib
-NAV-06
-Layar Kamera mematikan kamera saat tab tidak aktif agar hemat baterai
-Wajib
-6. Alur Pengguna dan Permission
-Alur utama
-1.  Pengguna login dan masuk ke tab Dashboard, lalu menekan "Lapor Kerusakan" di dashboard atau "Laporkan Kendala di Ruangan Ini" di detail ruangan.
-2.  Form terbuka; gedung dan ruangan terisi otomatis bila berasal dari detail ruangan.
-3.  Pengguna memilih gedung, jenis kerusakan, tingkat keparahan, dan menulis deskripsi.
-4.  Pengguna menekan "Ambil Foto". Aplikasi memeriksa izin kamera (lihat tabel di bawah), lalu membuka kamera.
-5.  Pengguna memotret, melihat preview, dan memilih "Gunakan Foto" atau "Ulangi". Satu foto cukup; tombol ambil foto lagi tidak ditampilkan setelah foto terpasang.
-6.  (Opsional) Pengguna menekan "Pilih Dokumen" dan memilih file dari penyimpanan perangkat.
-7.  Pengguna menekan "Simpan Laporan". Aplikasi memvalidasi dan menyimpan laporan beserta lampiran ke perangkat, lalu menampilkan konfirmasi.
-Jalur cepat lewat menu Kamera. Pengguna menekan menu Kamera di tengah bilah bawah, memotret kerusakan, memilih "Gunakan Foto", lalu form laporan terbuka dengan foto sudah terlampir. Pengguna melengkapi gedung, jenis kerusakan, dan deskripsi, lalu menyimpan laporan.
-Penanganan permission dan kondisi khusus
-Kondisi
-Perilaku aplikasi
-Izin kamera belum diminta
-Tampil layar penjelasan singkat dan tombol "Izinkan Kamera" (requestPermission)
-Izin ditolak
-Tampil pesan alasan izin dibutuhkan, tombol "Minta Izin Lagi", dan "Buka Pengaturan"
-Izin ditolak permanen
-Hanya tombol "Buka Pengaturan"; form tetap bisa diisi, tetapi pengiriman butuh minimal satu foto
-Pengguna menutup kamera tanpa memotret
-Kembali ke form tanpa perubahan
-Pengguna membatalkan pemilih dokumen
-canceled: true, form tidak berubah
-Dokumen lebih dari 5 MB
-Ditolak dengan pesan "Ukuran file maksimal 5 MB"
-Perangkat tanpa kamera (mis. simulator)
-Pesan "Kamera tidak tersedia di perangkat ini"
-Pemilih dokumen memakai pemilih file bawaan sistem sehingga tidak memerlukan izin tersendiri.
-7. Data dan Integrasi
-Supabase Auth tetap dipakai untuk login. Isi laporan dan lampiran tidak dikirim ke Supabase.
-Penyimpanan lokal. Android/iOS menyimpan berkas di direktori dokumen aplikasi dan metadata di `riwayat-laporan.json`. Web menyimpan metadata dan lampiran di IndexedDB. Riwayat difilter berdasarkan ID akun dan hanya ditampilkan pada perangkat yang menyimpannya.
-Data lokal setiap laporan: id, gedung, ruangan, jenis kerusakan, tingkat keparahan, deskripsi, URI foto, URI/nama/ukuran dokumen opsional, ID pengguna, dan waktu pembuatan. Foto dan dokumen disalin ke penyimpanan lokal permanen sebelum laporan dinyatakan tersimpan.
-Perubahan teknis
-• Instal: npx expo install expo-camera expo-document-picker expo-file-system.
-• app.json: tambahkan plugin expo-camera dengan teks izin dalam Bahasa Indonesia (mis. "KampusCare memakai kamera untuk memotret kerusakan"). Android memakai izin CAMERA, iOS memakai NSCameraUsageDescription.
-• File baru: app/(tabs)/_layout.tsx, app/(tabs)/dashboard.tsx, app/(tabs)/kamera.tsx, app/(tabs)/profil.tsx, services/localReportService.ts, data/damageTypes.ts.
-• File diubah: app/laporan-kerusakan.tsx, services/reportService.ts, app/_layout.tsx (arahkan ke grup (tabs) dan pindahkan isi index.tsx ke tab Dashboard).
-• Foto dari kamera diteruskan kembali ke form lewat state bersama (context atau parameter route) berupa daftar uri.
-8. Kebutuhan Non-Fungsional
+Kode hex di luar file tema
+Sekitar 25
+0
+Ukuran huruf berbeda
+10
+6 (skala baku)
+Nilai radius sudut berbeda
+5
+3
+Emoji atau simbol teks sebagai ikon
+Ada pada tombol kembali dan password
+0
+Layar memakai komponen bersama
+0
+9 dari 9
+Termasuk: file tema, komponen bersama, penyesuaian tiap layar, huruf, ikon, perapian teks dan label.
+Tidak termasuk: mode gelap, animasi kompleks, ilustrasi atau logo baru, perubahan logika bisnis di luar status laporan, dukungan web.
+4. Design System
+Semua nilai berikut disimpan di src/theme/ (colors.ts, typography.ts, spacing.ts) dan dipakai lewat nama token.
+Prinsip agar tampilan seragam dan mudah dipakai
+1.  Satu pola tata letak di semua layar: panel atau kartu besar berujung membulat di atas latar terang, dengan banyak ruang kosong.
+2.  Satu gaya field dan tombol: kolom isian berlatar abu-abu muda tanpa garis, tombol merah penuh berujung membulat.
+3.  Satu aksi utama per layar, selalu berupa tombol merah dan selalu di posisi yang sama.
+4.  Bahasa sehari-hari yang singkat; tidak ada istilah teknis di layar pengguna.
+5.  Ilustrasi hanya dipakai di Login, Daftar, dan keadaan kosong. Layar berisi data tetap bersih tanpa dekorasi.
+4.1 Warna
+Token
+Hex
+Pemakaian
+primary-900
+#450A0A
+Teks di atas latar merah muda, bayangan
+primary-800
+#7F1D1D
+Header, bilah atas, identitas merek
+primary-700
+#991B1B
+Tombol saat ditekan
+primary-600
+#B91C1C
+Tombol utama, tab aktif, tautan
+primary-100
+#F1F5F9
+Latar ikon, badge ringan
+primary-50
+#F8FAFC
+Latar bagian yang disorot
+text-strong
+#0F172A
+Judul dan teks utama
+text-body
+#475569
+Teks isi
+text-muted
+#64748B
+Keterangan, placeholder
+border
+#E2E8F0
+Garis pembatas, tepi kartu dan input
+background
+#F8FAFC
+Latar layar
+surface
+#FFFFFF
+Kartu dan input
+success
+#166534 di #F0FDF4
+Status berhasil, ruangan kosong
+warning
+#92400E di #FFFBEB
+Status akan dipakai, perhatian
+error
+#9F1239 di #FFF1F2
+Pesan galat (selalu disertai ikon dan teks)
+Merah dipakai hemat: header, satu tombol utama per layar, tab aktif, dan aksen kecil. Sisanya netral agar halaman tidak terasa penuh warna merah.
+4.2 Tipografi
+Huruf Plus Jakarta Sans dimuat dengan @expo-google-fonts/plus-jakarta-sans dan useFonts; splash screen tetap tampil sampai huruf siap. Bobot 800 dan 900 tidak dipakai lagi.
+Gaya
+Ukuran / tinggi baris
+Bobot
+Pemakaian
+Display
+28 / 36
+Bold
+Judul sambutan di Dashboard
+Title
+22 / 30
+Bold
+Judul layar dan kartu utama
+Heading
+18 / 26
+SemiBold
+Judul bagian
+Body
+15 / 22
+Regular
+Teks isi dan input
+Label
+14 / 20
+SemiBold
+Label field, teks tombol
+Caption
+12 / 16
+Medium
+Badge, keterangan, tab
+Pengaturan teks mengikuti ukuran huruf sistem pengguna, dibatasi maksimal 130% (maxFontSizeMultiplier={1.3}).
+4.3 Jarak, sudut, dan bayangan
 Aspek
+Nilai
+Jarak (kelipatan 4)
+4, 8, 12, 16, 20, 24, 32 px
+Margin samping layar
+16 px
+Radius
+12 px (kolom isian, tombol, badge), 16 px (kartu), 28 px (panel hero dan kartu utama)
+Bayangan
+Level 1: tipis untuk kartu; Level 2: lebih tegas untuk tombol kamera tengah
+Garis
+1 px warna border
+4.4 Ikon dan aturan emoji
+• Ikon memakai Ionicons (@expo/vector-icons, sudah tersedia di Expo), gaya outline; versi solid hanya untuk status aktif.
+• Ukuran ikon: 20 px di dalam teks dan tombol, 24 px di bilah dan header, 40 px di keadaan kosong.
+• Emoji dan simbol teks sebagai ikon dilarang di seluruh teks aplikasi, termasuk pesan peringatan.
 Kebutuhan
-Performa
-Kamera siap dalam 2 detik setelah izin diberikan; satu foto dikompres ke kurang dari 1 MB
-Keandalan
-Penyimpanan tidak bergantung pada jaringan; pesan error lokal jelas dan data form tidak hilang bila gagal
-Keamanan
-Hanya pengguna login yang dapat menyimpan laporan; riwayat dibatasi berdasarkan ID pengguna dan file tetap dalam penyimpanan aplikasi
-Privasi
-Kamera hanya aktif saat halaman kamera terbuka; foto tidak disimpan ke galeri perangkat
-Usability
-Teks tombol dalam Bahasa Indonesia; area sentuh minimal 44 px; gaya mengikuti UIstyles.ts (tema merah tua)
-Kompatibilitas
-Android 8 ke atas dan iOS 15 ke atas melalui Expo Go atau development build
-Kode
-TypeScript tanpa any; kode dibagi per section dan bernomor seperti panduan modul
-9. Kriteria Penerimaan dan Pengujian
+Ikon
+Kembali
+chevron-back
+Dashboard
+grid-outline
+Kamera (tengah)
+camera
+Profil
+person-outline
+Lapor kerusakan
+construct-outline
+Gedung dan ruangan
+business-outline, location-outline
+Dokumen
+document-text-outline
+Tampilkan atau sembunyikan password
+eye-outline, eye-off-outline
+Hapus lampiran
+close-circle
+Berhasil, peringatan, galat
+checkmark-circle, warning, alert-circle
+Keluar
+log-out-outline
+5. Komponen UI Baku
+Komponen dibuat di src/components/ui/ dan menggantikan gaya lokal di tiap layar.
+Komponen
+Varian dan aturan
+Button
+Primary (latar primary-600, teks putih), Secondary (garis merah, teks merah), Ghost (tanpa latar), Danger (untuk keluar). Tinggi 52 px, radius 12, ikon opsional di kiri, status loading dan nonaktif
+TextField
+Tinggi 56 px, radius 12, latar abu-abu muda #F3F4F6 tanpa garis, placeholder di dalam kolom, garis merah 1,5 px saat fokus, pesan galat merah di bawah dengan ikon, ikon mata untuk password
+Card
+Latar putih, radius 12, garis 1 px, bayangan level 1, padding 16
+Badge
+Pil kecil 12 px dengan ikon kecil; varian ruangan: kosong, dipakai, akan dipakai, perawatan; varian keparahan: ringan, sedang, berat
+ScreenHeader
+Latar primary-800, judul putih Title, tombol kembali chevron-back
+SectionTitle
+Judul Heading dengan garis aksen merah pendek di kiri
+TabBar
+Tiga menu; tab aktif primary-600, tidak aktif text-muted; tombol Kamera di tengah berbentuk lingkaran merah 56 px sedikit menonjol di atas bilah
+Banner
+Info, sukses, peringatan, galat; selalu ikon + teks, tidak hanya warna
+EmptyState
+Ikon 40 px, judul, satu kalimat penjelasan, tombol aksi bila perlu
+Skeleton
+Kotak abu-abu berdenyut saat daftar dimuat, menggantikan teks "memuat"
+AttachmentTile
+Thumbnail foto atau baris dokumen dengan nama, ukuran, dan ikon hapus
+6. Kebutuhan Tampilan per Layar
+6.1 Halaman Login (dua peran: Mahasiswa dan Admin)
+Catatan ruang lingkup yang berlaku: sesuai keputusan pengguna, aplikasi hanya menggunakan peran Mahasiswa. Pemilih peran, akun, dan beranda Admin tidak diimplementasikan.
+Tata letak mengikuti dua gambar acuan dari pengguna: kartu putih berisi panel terang berujung membulat dengan aksen merah tipis (judul, kalimat pendukung, ilustrasi) di satu sisi, dan form bersih di sisi lain. Merah digunakan pada ikon dan aksen, bukan sebagai bidang latar besar; kolom isian berlatar abu-abu muda. Tokoh dan logo pada gambar acuan tidak dipakai ulang; ilustrasi dibuat sendiri atau memakai sumber berlisensi bebas.
+Perangkat
+Susunan
+Ponsel (utama)
+Panel terang dengan aksen merah di atas (sekitar 35% tinggi layar, sudut bawah 28 px), form di bawahnya dalam satu layar yang dapat digulir
+Tablet atau layar lebar (768 px ke atas)
+Dua kolom seperti gambar acuan: panel terang dengan aksen merah di kiri, form di kanan, dalam satu kartu putih
+Isi dari atas ke bawah
 No
-Skenario
+Elemen
+Keterangan
+1
+Panel hero
+Latar netral dengan garis aksen primary-600; judul text-strong "Lapor kerusakan kampus, lebih cepat." dan kalimat pendukung "Foto, tulis, kirim. Tim pemeliharaan langsung menerimanya."; ikon ilustrasi bernuansa netral
+2
+Logo
+Penanda KampusCare (ikon bangunan di lingkaran merah) dan nama aplikasi
+3
+Judul
+"Selamat Datang" (Title) dan subjudul "Silakan masuk ke akun Anda"
+4
+Pemilih peran
+Kontrol dua segmen Mahasiswa dan Admin; segmen aktif berlatar merah, teks putih; pilihan awal Mahasiswa
+5
+Email
+Placeholder "Alamat email" di dalam kolom
+6
+Password
+Placeholder "Password"; ikon mata di kanan untuk menampilkan atau menyembunyikan
+7
+Lupa password
+Tautan kecil rata kanan di bawah kolom password
+8
+Tombol Masuk
+Merah penuh; teks berubah menjadi "Masuk sebagai Mahasiswa" atau "Masuk sebagai Admin" sesuai segmen
+9
+Daftar
+"Belum punya akun? Daftar"; hanya tampil pada segmen Mahasiswa
+Perbedaan dua peran
+Aspek
+Mahasiswa
+Admin
+Akun
+Mendaftar sendiri lewat layar Daftar
+Dibuat manual oleh pengelola di Supabase; tidak ada pendaftaran
+Setelah masuk
+Tab Dashboard, Kamera, Profil
+Beranda Admin berisi daftar semua laporan (lihat di bawah)
+Peran salah
+Akun admin yang masuk lewat segmen Mahasiswa ditolak: "Akun ini terdaftar sebagai Admin. Pilih segmen Admin."
+Akun mahasiswa yang masuk lewat segmen Admin ditolak: "Akun ini bukan akun Admin."
+Tautan Daftar
+Tampil
+Disembunyikan
+Aturan peran dan keamanan
+• Peran disimpan di tabel profiles Supabase (kolom role: mahasiswa atau admin). Peran tidak boleh hanya bergantung pada metadata yang dikirim saat daftar, karena pengguna dapat mengubahnya.
+• Segmen yang dipilih hanya membantu pengguna. Setelah signInWithPassword berhasil, aplikasi membaca peran dari profiles; bila tidak cocok dengan segmen, sesi diakhiri (signOut) dan pesan galat tampil.
+• Akses admin harus dijaga di sisi server lewat kebijakan RLS, bukan hanya di tampilan.
+• Akun baru lewat layar Daftar selalu berperan mahasiswa.
+Beranda Admin (asumsi minimal, perlu dikonfirmasi)
+• Daftar semua laporan terbaru dengan Badge jenis kerusakan dan keparahan, dapat disaring per gedung dan jenis kerusakan.
+• Halaman detail laporan menampilkan foto, dokumen, pelapor, dan waktu (hanya baca).
+• Admin dapat mengubah status laporan (Diterima, Diproses, Selesai, Ditolak) dari halaman detail; notifikasi belum termasuk.
+• Bilah bawah Admin berisi dua menu: Laporan dan Profil.
+Keadaan dan galat: tombol Masuk menampilkan indikator saat proses; email atau password salah, koneksi putus, dan peran tidak cocok masing-masing memakai Banner galat di atas tombol dengan ikon dan satu kalimat solusi. Kolom yang kosong ditandai saat tombol ditekan, bukan sebelum itu.
+Tidak termasuk: login dengan Google atau Facebook seperti pada gambar acuan, karena autentikasi saat ini memakai email dan password. Dapat ditambahkan kemudian bila diperlukan.
+6.2 Halaman Profil, Riwayat, dan Lacak Laporan
+Tata letak mengikuti gambar acuan profil dari pengguna: judul di kiri atas, kartu putih berujung membulat berisi avatar bulat, nama, dan email, lalu daftar menu berbaris dengan ikon di kiri dan panah di kanan. Warna oranye diganti merah KampusCare; foto, nama, dan data pada gambar acuan tidak dipakai.
+Susunan layar Profil (Mahasiswa)
+No
+Elemen
+Keterangan
+1
+Latar
+Gradien lembut dari primary-50 di bagian atas ke putih
+2
+Judul
+"Profil" (Title). Tanpa tombol kembali karena Profil adalah tab bilah bawah
+3
+Kartu profil
+Card radius 28; avatar lingkaran 80 px berinisial di latar primary-100; nama (bagian email sebelum tanda @ bila nama belum diisi); email; Badge peran "Mahasiswa"
+4
+Ringkasan
+Tiga angka kecil di dalam kartu: Total laporan, Diproses, Selesai
+5
+Menu "Laporan"
+Dua baris: Riwayat Pelaporan dan Lacak Pelaporan. Tiap baris tinggi 64 px, latar putih, radius 16, ikon di kotak primary-100, label SemiBold, panah chevron-forward. Baris Lacak menampilkan Badge jumlah laporan yang masih aktif
+6
+Tombol Keluar
+Di bagian paling bawah layar, terpisah dari menu: tombol garis merah selebar layar dengan ikon log-out-outline dan teks "Keluar"; di bawahnya versi aplikasi (Caption)
+Menu pada gambar acuan seperti Bahasa, Mata Uang, Tampilan, Keamanan Aplikasi, Kelola Perangkat, Ganti Password, serta tombol Edit Profil tidak dimasukkan karena tidak diminta. Dapat ditambahkan sebagai baris menu baru tanpa mengubah susunan.
+Riwayat Pelaporan
+• Daftar laporan milik pengguna, terbaru di atas.
+• Tiap kartu berisi thumbnail foto 64 px, "Ruang 308, GKB 2", Badge jenis kerusakan, tanggal (mis. 6 Des 2026), dan Badge status.
+• Chip penyaring: Semua, Dikirim, Diproses, Selesai.
+• Tarik ke bawah untuk menyegarkan; Skeleton saat memuat; EmptyState "Belum ada laporan" dengan tombol "Buat Laporan".
+• Ketuk kartu membuka Detail Laporan.
+• Setelah laporan tersimpan, buka Riwayat; tombol Kembali dan tombol Back perangkat mengarah ke Dashboard.
+Lacak Pelaporan
+• Daftar laporan yang belum selesai, tiap kartu menampilkan batang progres empat tahap.
+• Kolom pencarian berdasarkan kode laporan (mis. KC-8F3A21).
+• Ketuk kartu membuka Detail Laporan yang sama dengan Riwayat.
+Detail Laporan
+• Foto kerusakan (dapat digeser), kode laporan, gedung, ruangan, jenis kerusakan, keparahan, deskripsi, dan dokumen (ketuk untuk membuka).
+• Linimasa status vertikal: tiap tahap menampilkan tanggal, jam, dan catatan admin bila ada; tahap yang belum tercapai berwarna abu-abu.
+Status laporan
+Status
+Arti
+Warna Badge
+Dikirim
+Laporan sudah masuk
+Abu-abu
+Diterima
+Admin sudah membaca laporan
+Biru muda
+Diproses
+Petugas sedang menangani
+Kuning (warning)
+Selesai
+Perbaikan tuntas
+Hijau (success)
+Ditolak
+Laporan tidak dapat ditindaklanjuti, wajib disertai alasan
+Merah muda (error)
+Keluar: menekan tombol Keluar menampilkan dialog "Keluar dari akun?" dengan penjelasan "Anda perlu masuk lagi untuk membuat laporan." dan dua tombol, Batal dan Keluar. Setelah dikonfirmasi, aplikasi memanggil signOut, membersihkan data lokal, dan membuka layar Login.
+Profil Admin: kartu yang sama dengan Badge "Admin", tanpa ringkasan dan tanpa menu Riwayat atau Lacak; hanya tombol Keluar di bawah.
+Kebutuhan data
+Catatan implementasi sementara: laporan dan lampiran disimpan lokal. Dashboard, Profil, Riwayat, Lacak, dan Detail membaca data lokal; setelah laporan tersimpan, aplikasi langsung membuka Riwayat. Sinkronisasi Supabase belum digunakan, sehingga status tindak lanjut lokal menampilkan tahap yang belum tercapai sampai mekanisme pembaruan status tersedia.
+• Tabel facility_reports mendapat kolom status (bawaan dikirim), ticket_code (unik), dan status_note.
+• Tabel baru report_status_history (report_id, status, note, changed_by, created_at) menyimpan tiap perubahan status untuk linimasa. Baris pertama dibuat otomatis saat laporan dikirim.
+• RLS: mahasiswa hanya membaca laporan dan riwayat berstatus milik sendiri (user_id = auth.uid()); hanya akun berperan admin yang boleh mengubah status. Kebijakan baca saat ini mengizinkan semua pengguna terautentikasi membaca semua laporan, jadi perlu diperketat agar mahasiswa tidak melihat laporan orang lain.
+6.3 Dashboard Utama dan Bilah Bawah
+Tata letak mengikuti gambar "After" dari pengguna: header merah tua berisi sapaan dan pencarian; banner laporan tampil sebagai kartu putih yang terpisah secara visual agar tidak menyatu atau bertabrakan dengan header. Berikutnya kategori berbentuk kartu 2 kolom, kartu bergambar yang dapat digeser, dan bilah bawah dengan menu aktif berbentuk pil. Merah dipakai sebagai aksen, bukan ditumpuk pada bidang yang berdekatan. Ilustrasi, foto, nama, dan teks pada gambar acuan tidak dipakai; semuanya dibuat untuk KampusCare.
+Susunan dari atas ke bawah
+No
+Elemen
+Keterangan
+1
+Area header
+Latar primary-800, menyatu dengan status bar, sudut bawah 28 px; berisi elemen 2 sampai 4
+2
+Baris sapaan
+Kiri: ikon location-outline, "Halo, {nama}", dan baris kecil "Selamat datang di KampusCare". Kanan: tombol lonceng dan avatar inisial
+3
+Kolom pencarian
+Pil putih penuh lebar, ikon search-outline, placeholder "Cari ruangan atau gedung"
+4
+Banner utama
+Kartu putih; judul text-strong "Ada yang rusak? Laporkan sekarang.", kalimat kecil text-body "Foto, isi detail, lalu simpan laporan.", tombol merah "Lapor Sekarang", ikon pada latar netral di kanan
+5
+Kategori Kerusakan
+Judul bagian dan tautan "Lihat semua"; 4 kartu dalam grid 2 x 2 berisi kotak ikon, nama kategori, dan panah
+6
+Laporan Terbaru
+Judul bagian dan tautan "Lihat semua"; kartu bergambar yang dapat digeser ke samping
+7
+Bilah bawah
+Lihat tabel di bawah
+Kategori Kerusakan. Empat kartu: Listrik/Elektronik, AC/Pendingin, Air/Sanitasi, Furnitur. "Lihat semua" menampilkan seluruh jenis kerusakan. Mengetuk kartu membuka Form Laporan dengan jenis tersebut terpilih.
+Kartu Laporan Terbaru. Foto kerusakan, nama ruangan dan gedung, jenis kerusakan, dan status. Maksimal 5 laporan milik pengguna; ketuk membuka Detail Laporan.
+Lonceng. Memberi titik penanda bila status laporan berubah dan membuka Lacak Pelaporan.
+Bilah bawah
+Aspek
+Ketentuan
+Latar
+Putih, tinggi 72 px ditambah area aman, sudut atas 20 px, bayangan tipis ke atas
+Dashboard dan Profil
+Menu aktif berbentuk pil primary-800 dengan ikon solid putih dan label; menu tidak aktif hanya ikon outline abu-abu tanpa label
+Kamera (tengah)
+Lingkaran merah primary-600 56 px dengan ikon camera putih, menonjol sekitar 16 px di atas bilah; tidak berubah bentuk saat aktif
+Area sentuh
+Minimal 44 x 44 px; accessibilityLabel tersedia untuk menu yang labelnya tersembunyi
+Semua kartu memakai pola yang sama dengan layar lain: latar putih, radius 16, garis 1 px, jarak 16 px.
+Layar
+Perubahan yang diminta
+Login (login.tsx)
+Lihat bagian 6.1: panel hero merah dengan ilustrasi, form bersih, pemilih peran Mahasiswa atau Admin, ikon mata pada password, tautan Lupa password dan Daftar
+Daftar (signup.tsx)
+Gaya sama dengan Login; indikator kekuatan password sederhana; banner sukses hijau dengan ikon centang
+Dashboard ((tabs)/dashboard.tsx)
+Lihat bagian 6.3: header merah tua berisi sapaan dan pencarian; banner putih terpisah; kategori kerusakan; laporan terbaru
+Detail Ruangan (detail-ruangan.tsx)
+Informasi ruangan dalam Card (gedung, kapasitas, status) dengan ikon di tiap baris; tombol "Laporkan Kendala di Ruangan Ini" sebagai Button primary di bawah
+Detail Lokasi (detail-lokasi.tsx)
+Daftar lokasi dalam Card seragam; baris berikon, tanpa teks ganda; galat jaringan memakai Banner dan tombol "Coba Lagi"
+Form Laporan (laporan-kerusakan.tsx)
+Field gedung, ruangan, jenis kerusakan, keparahan, deskripsi dalam satu Card dengan jarak 16 px; jenis kerusakan dan keparahan sebagai chip pilihan; foto dapat dipilih dari galeri sistem atau diambil dengan kamera, dokumen dipilih melalui file picker sistem; akses diberikan hanya ke berkas terpilih tanpa izin penyimpanan luas; tombol Kirim Laporan menempel di bawah layar; setelah tersimpan, Riwayat menjadi layar berikutnya dan tombol Kembali menuju Dashboard
+Kamera ((tabs)/kamera.tsx)
+Pratinjau layar penuh; tombol rana putih besar di tengah bawah; tombol ganti kamera dan flash berikon; layar izin dengan ikon kamera, penjelasan satu kalimat, dan dua tombol (Izinkan, Buka Pengaturan); preview dengan tombol "Ulangi" (Secondary) dan "Gunakan Foto" (Primary)
+Profil ((tabs)/profil.tsx)
+Lihat bagian 6.2: kartu profil, menu Riwayat Pelaporan dan Lacak Pelaporan, tombol Keluar di bagian bawah
+Bilah bawah
+Lihat bagian 6.3: Dashboard (kiri), Kamera (tengah, menonjol), Profil (kanan); menu aktif berbentuk pil
+7. Konten, Bahasa, dan Aksesibilitas
+Aturan penulisan
+• Seluruh teks Bahasa Indonesia baku dan ringkas; huruf kapital hanya di awal kalimat dan nama gedung.
+• Tanpa emoji, tanpa tanda seru berulang, tanpa singkatan tidak baku.
+• Tombol berupa kata kerja: "Kirim Laporan", "Ambil Foto", "Pilih Dokumen".
+• Pesan galat menyebut penyebab dan langkah berikutnya, mis. "Koneksi terputus. Periksa internet Anda lalu coba lagi."
+• Istilah seragam: "laporan", "ruangan", "gedung", "jenis kerusakan".
+Aksesibilitas
+Aspek
+Syarat
+Kontras
+Teks biasa minimal 4,5:1; teks besar dan ikon minimal 3:1
+Area sentuh
+Minimal 44 x 44 px, termasuk ikon di bilah bawah
+Label
+Semua ikon tanpa teks punya accessibilityLabel; tombol punya accessibilityRole="button"
+Status
+Warna tidak menjadi satu-satunya penanda; status selalu disertai teks atau ikon
+Ukuran huruf
+Mengikuti pengaturan sistem hingga 130% tanpa teks terpotong
+Fokus
+Urutan fokus mengikuti urutan baca; keyboard tidak menutupi tombol kirim
+Kebutuhan non-fungsional: waktu muat layar tidak lebih lambat dari sebelum redesain; huruf dimuat sekali saat awal dengan splash screen; ukuran aplikasi bertambah tidak lebih dari 1 MB.
+8. Kriteria Penerimaan, Risiko, dan Tahapan
+Kriteria penerimaan
+No
+Pemeriksaan
 Hasil yang diharapkan
 1
-Buka form dari detail Ruang 308
-Gedung "GKB 2" dan ruangan terisi otomatis
+Cari kode hex dan fontSize di luar src/theme/
+Tidak ada
 2
-Kirim tanpa memilih jenis kerusakan
-Ditolak dengan pesan pada field tersebut
+Cari emoji dan simbol teks sebagai ikon di seluruh src
+Tidak ada
 3
-Kirim tanpa foto
-Ditolak: "Minimal satu foto diperlukan"
+Buka 9 layar di Android dan iOS
+Huruf Plus Jakarta Sans, palet merah, dan komponen sama di keduanya
 4
-Tekan "Ambil Foto" pertama kali, pilih "Izinkan"
-Kamera tampil; foto diambil dan muncul di preview
+Periksa kontras teks dan tombol dengan alat pemeriksa kontras
+Minimal 4,5:1
 5
-Tolak izin kamera
-Penjelasan dan tombol "Buka Pengaturan" tampil; aplikasi tidak crash
+Atur ukuran huruf sistem ke 130%
+Tidak ada teks terpotong atau tumpang tindih
 6
-Pilih "Ulangi" pada preview
-Foto dibuang, kamera aktif kembali
+Jalankan alur login, lapor, foto, unggah dokumen, keluar
+Semua berfungsi seperti sebelum redesain
 7
-Ambil foto keempat
-Tombol kamera nonaktif setelah foto ketiga
-8
-Pilih PDF 2 MB
-Nama dan ukuran file tampil di form
-9
-Pilih file 8 MB
-Ditolak: "Ukuran file maksimal 5 MB"
-10
-Batalkan pemilih dokumen
-Form tidak berubah, tanpa error
-11
-Simpan laporan lengkap
-Laporan dan lampiran tersimpan lokal, tampil pada riwayat Profil, konfirmasi tampil
-12
-Simpan saat internet mati
-Laporan tetap tersimpan lokal tanpa koneksi internet
-Fitur dianggap selesai bila seluruh 12 skenario lulus di minimal satu perangkat Android dan satu perangkat iOS (atau emulator untuk iOS), serta kedua library Expo dipakai secara nyata di alur laporan.
-Skenario tambahan untuk navigasi
-13.  Buka aplikasi setelah login: bilah bawah menampilkan Dashboard (kiri), Kamera (tengah), Profil (kanan), dengan Dashboard aktif.
-14.  Tekan menu Kamera lalu ambil foto: form laporan terbuka dengan foto terlampir.
-15.  Tekan Keluar di Profil: sesi berakhir dan layar login tampil.
-10. Risiko, Asumsi, dan Tahapan
+Buka layar tanpa data dan tanpa koneksi
+EmptyState atau Banner galat tampil, bukan layar kosong
 Risiko
-Dampak
+Risiko
 Mitigasi
-Pengguna menolak izin kamera
-Tidak bisa melampirkan foto
-Penjelasan alasan izin dan jalan pintas ke pengaturan
-Foto berukuran besar
-Unggah lambat, kuota boros
-Kualitas 0,7 dan batas 3 foto
-Kamera tidak berfungsi di simulator
-Sulit diuji
-Uji di perangkat fisik lewat Expo Go
-Kebijakan Penyimpanan perangkat penuh
-Laporan gagal disimpan
-Tampilkan error dan pertahankan isian form
-Data aplikasi dihapus atau aplikasi dipasang ulang
-Riwayat lokal hilang
-Jelaskan bahwa laporan hanya tersimpan pada perangkat ini
-Asumsi
-• Nama gedung dan ruangan diisi bebas oleh pelapor; data ruangan yang ada hanya dipakai untuk pengisian otomatis dan bukan batasan.
-• Login, beranda, dan detail ruangan yang sudah ada tidak diubah selain tombol menuju form.
-• Laporan lokal tidak tersedia bagi tim pemeliharaan atau perangkat lain.
-Tahapan implementasi
-1.  Persiapan: instal library dan atur app.json.
-2.  Navigasi bilah bawah (Dashboard, Kamera, Profil) dan form terstruktur: input gedung dan ruangan, pilihan jenis kerusakan, keparahan, validasi.
-3.  Kamera: kamera.tsx, permission, preview, thumbnail di form.
-4.  Dokumen: pemilih file, validasi ukuran, tampilan file terpilih.
-5.  Integrasi: localReportService.ts, penyimpanan laporan dan lampiran di perangkat.
-6.  Pengujian 12 skenario, perbaikan, dan demo.
+Huruf gagal dimuat
+Tampilkan huruf sistem sebagai cadangan; jangan menahan aplikasi
+Perubahan gaya merusak layar lain
+Migrasi per layar dan uji tiap layar sebelum lanjut
+Merah terlalu dominan
+Merah hanya untuk header, aksi utama, dan tab aktif
+Tabrakan dengan PRD fitur kamera
+Redesain dikerjakan setelah atau bersamaan dengan bilah bawah, memakai komponen yang sama
+Tahapan
+1.  Pasang expo-font, @expo-google-fonts/plus-jakarta-sans, dan ikon; buat file tema di src/theme/.
+2.  Bangun komponen bersama di src/components/ui/.
+3.  Migrasi Login (dua peran, bagian 6.1) dan Daftar; siapkan tabel profiles dan ilustrasi.
+4.  Migrasi Dashboard, Detail Ruangan, dan Detail Lokasi.
+5.  Migrasi Form Laporan, Kamera, dan bilah bawah; bangun Profil, Riwayat, Lacak, dan Detail Laporan beserta kolom status.
+6.  Bersihkan UIstyles.ts, hapus gaya lama, jalankan 7 pemeriksaan di atas, dan perbaiki temuan.
