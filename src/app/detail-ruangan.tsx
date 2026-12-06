@@ -12,6 +12,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
 import { RoomStatus, rooms } from "../data/rooms";
+import { useReportDraft } from "../context/ReportDraftContext";
 import { styles as globalStyles } from "../style/UIstyles";
 
 const STATUS_DETAILS: Record<
@@ -26,6 +27,7 @@ const STATUS_DETAILS: Record<
 
 export default function DetailRuanganScreen() {
   const router = useRouter();
+  const { setRoomFromSelection } = useReportDraft();
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
   const roomId = typeof id === "string" ? id : undefined;
   const room = rooms.find((item) => item.id === roomId);
@@ -34,6 +36,7 @@ export default function DetailRuanganScreen() {
   const handleGoHome = () => router.replace("/");
   const handleReport = () => {
     if (room) {
+      setRoomFromSelection(room.building, room.name);
       router.push({
         pathname: "/laporan-kerusakan",
         params: { roomId: room.id },

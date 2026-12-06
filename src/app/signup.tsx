@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -19,11 +19,7 @@ import { styles } from "../style/UIstyles";
 
 export default function Signup() {
   const router = useRouter();
-  const {
-    isAuthenticated,
-    isReady,
-    storageError,
-  } = useAuth();
+  const { isReady, storageError } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,12 +27,6 @@ export default function Signup() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (isReady && isAuthenticated && !isSubmitting) {
-      router.replace("/");
-    }
-  }, [isAuthenticated, isReady, isSubmitting, router]);
 
   const handleSignup = async () => {
     if (isSubmitting) return;

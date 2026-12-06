@@ -13,10 +13,12 @@ import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
 import { authService, formatAuthError } from "../services/authService";
+import { useAuth } from "../context/AuthContext";
 import { styles } from "../style/UIstyles";
 
 export default function Login() {
   const router = useRouter();
+  const { isReady, storageError } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -147,11 +149,19 @@ export default function Login() {
               </View>
             ) : null}
 
+            {storageError ? (
+              <View style={styles.loginErrorContainer}>
+                <Text style={styles.loginErrorText}>{storageError}</Text>
+              </View>
+            ) : null}
+
             <TouchableOpacity
               style={styles.loginButton}
               onPress={() => void handleLogin()}
-              disabled={isSubmitting}
-              accessibilityState={{ disabled: isSubmitting }}
+              disabled={!isReady || Boolean(storageError) || isSubmitting}
+              accessibilityState={{
+                disabled: !isReady || Boolean(storageError) || isSubmitting,
+              }}
               activeOpacity={0.85}
               accessibilityRole="button"
               accessibilityLabel="Login"

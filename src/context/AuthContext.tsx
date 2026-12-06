@@ -13,6 +13,8 @@ import { authService } from "../services/authService";
 type AuthContextValue = {
   isAuthenticated: boolean;
   isReady: boolean;
+  userId: string | null;
+  email: string | null;
   storageError: string;
   signOut: () => Promise<void>;
 };
@@ -51,11 +53,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       } catch (error) {
         if (active) {
-          setStorageError(
-            error instanceof Error
-              ? `Gagal memeriksa sesi: ${error.message}`
-              : "Gagal memeriksa sesi autentikasi."
-          );
+          const message =
+            error instanceof Error ? error.message : "";
+
+          if (
+            message.toLowerCase().includes("failed to fetch") ||
+            message.toLowerCase().includes("network")
+          ) {
+            setStorageError(
+              "Tidak dapat terhubung ke Supabase. Periksa koneksi internet, URL proyek, dan status proyek Supabase."
+            );
+          } else {
+            setStorageError(
+              error instanceof Error
+                ? `Gagal memeriksa sesi: ${error.message}`
+                : "Gagal memeriksa sesi autentikasi."
+            );
+          }
         }
       } finally {
         if (active) {
@@ -83,6 +97,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           ? `Gagal keluar: ${error.message}`
           : "Gagal keluar dari akun."
       );
+      throw error;
     }
   }, []);
 
@@ -90,6 +105,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => ({
       isAuthenticated: Boolean(session),
       isReady,
+      userId: session?.user.id ?? null,
+      email: session?.user.email ?? null,
       storageError,
       signOut,
     }),

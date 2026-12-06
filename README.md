@@ -25,6 +25,18 @@ In the output, you'll find options to open the app in a
 
 You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
+## Report storage
+
+New reports and their attachments are stored only on the current device. Android
+and iOS keep copies in the app's document directory; web stores them in IndexedDB.
+The Profile tab shows the local history for the signed-in account. Reports are
+not uploaded to Supabase and are not shared across devices; reinstalling or
+clearing app/browser data removes the local history.
+
+Supabase Auth is still used for sign-in. The Dashboard's existing recent-report
+section may show older records from Supabase, but it does not receive new local
+reports.
+
 ### Other setup steps
 
 - To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
