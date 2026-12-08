@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   StyleSheet,
   Text,
@@ -16,6 +16,169 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { getApiBaseUrl, API_ENDPOINTS } from '../constants/api';
 import ReportFilterTabs from '../components/ReportFilterTabs';
+
+// Format tanggal ramah pengguna
+const formatDate = (dateStr) => {
+  if (!dateStr) return '-';
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return dateStr;
+    return d.toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return dateStr;
+  }
+};
+
+// Badge Status Style Helper
+const getBadgeStyle = (status) => {
+  const s = (status || '').toLowerCase();
+  switch (s) {
+    case 'selesai':
+      return {
+        bg: '#DCFCE7',
+        text: '#166534',
+        label: 'Selesai',
+      };
+    case 'diproses':
+      return {
+        bg: '#E0F2FE',
+        text: '#0369A1',
+        label: 'Diproses',
+      };
+    default:
+      return {
+        bg: '#FEF3C7',
+        text: '#92400E',
+        label: 'Menunggu',
+      };
+  }
+};
+
+const ReportListItem = React.memo(function ReportListItem({
+  item,
+  baseUrl,
+  onPreviewPhoto,
+  onOpenEvidenceModal,
+  onProcessReport,
+}) {
+  const badge = getBadgeStyle(item.status);
+  const damagePhotoFullUrl = item.photo_url ? `${baseUrl}${item.photo_url}` : null;
+  const evidencePhotoFullUrl = item.evidence_photo_url
+    ? `${baseUrl}${item.evidence_photo_url}`
+    : null;
+
+  return (
+    <View style={styles.card}>
+      {/* Header Kartu: Judul & Badge Status */}
+      <View style={styles.cardHeader}>
+        <View style={{ flex: 1, paddingRight: 8 }}>
+          <Text style={styles.cardTitle}>{item.title}</Text>
+          <Text style={styles.cardSubtitle}>
+            📍 {item.location_detail || item.classroom_name || 'Kampus'} • 👤{' '}
+            {item.reporter_name || 'Mahasiswa'}
+          </Text>
+        </View>
+        <View style={[styles.statusBadge, { backgroundColor: badge.bg }]}>
+          <Text style={[styles.statusBadgeText, { color: badge.text }]}>
+            {badge.label}
+          </Text>
+        </View>
+      </View>
+
+      {/* Deskripsi Kerusakan */}
+      {item.description ? (
+        <Text style={styles.cardDescription}>{item.description}</Text>
+      ) : null}
+
+      {/* Baris Foto: Foto Kerusakan & Foto Bukti */}
+      <View style={styles.photosRow}>
+        {item.photo_url ? (
+          <TouchableOpacity
+            style={styles.photoThumbButton}
+            onPress={() => onPreviewPhoto('Foto Kerusakan Awal', damagePhotoFullUrl)}
+            activeOpacity={0.8}
+          >
+            <Image
+              source={{ uri: damagePhotoFullUrl }}
+              style={styles.photoThumb}
+              resizeMode="cover"
+            />
+            <Text style={styles.photoThumbLabel}>📸 Foto Kerusakan</Text>
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.noPhotoBox}>
+            <Text style={styles.noPhotoText}>Tanpa Foto Kerusakan</Text>
+          </View>
+        )}
+
+        {item.evidence_photo_url ? (
+          <TouchableOpacity
+            style={styles.photoThumbButton}
+            onPress={() => onPreviewPhoto('Foto Bukti Perbaikan (Admin)', evidencePhotoFullUrl)}
+            activeOpacity={0.8}
+          >
+            <Image
+              source={{ uri: evidencePhotoFullUrl }}
+              style={[styles.photoThumb, { borderColor: '#10B981' }]}
+              resizeMode="cover"
+            />
+            <Text style={[styles.photoThumbLabel, { color: '#059669' }]}>
+              ✅ Bukti Selesai
+            </Text>
+          </TouchableOpacity>
+        ) : item.status === 'diproses' ? (
+          <TouchableOpacity
+            style={styles.uploadEvidencePrompt}
+            onPress={() => onOpenEvidenceModal(item)}
+          >
+            <Text style={styles.uploadEvidencePromptIcon}>📷</Text>
+            <Text style={styles.uploadEvidencePromptText}>+ Tambah Bukti</Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+
+      {/* Footer: Waktu & Tombol Aksi Admin */}
+      <View style={styles.cardFooter}>
+        <Text style={styles.cardDate}>🕒 {formatDate(item.created_at)}</Text>
+
+        {/* Kontrol Aksi Transisi Status */}
+        {item.status === 'menunggu' && (
+          <TouchableOpacity
+            style={[styles.actionButton, styles.processButton]}
+            onPress={() => onProcessReport(item)}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.actionButtonText}>⚙️ Proses Laporan</Text>
+          </TouchableOpacity>
+        )}
+
+        {item.status === 'diproses' && (
+          <TouchableOpacity
+            style={[styles.actionButton, styles.completeButton]}
+            onPress={() => onOpenEvidenceModal(item)}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.actionButtonText}>
+              {item.evidence_photo_url ? '✓ Tandai Selesai' : '📸 Upload Bukti & Selesai'}
+            </Text>
+          </TouchableOpacity>
+        )}
+
+        {item.status === 'selesai' && (
+          <View style={styles.completedBadgeContainer}>
+            <Text style={styles.completedCheckText}>✓ Tuntas Diperbaiki</Text>
+          </View>
+        )}
+      </View>
+    </View>
+  );
+});
 
 export default function ReportsScreen({
   reports = [],
@@ -63,13 +226,20 @@ export default function ReportsScreen({
     );
   }, [reports, filterStatus]);
 
+  const baseUrl = useMemo(() => getApiBaseUrl(), []);
+
   // Helper untuk membuka modal upload bukti
-  const handleOpenEvidenceModal = (report) => {
+  const handleOpenEvidenceModal = useCallback((report) => {
     setSelectedReport(report);
     setEvidencePhoto(null);
     setCompletionNote('');
     setEvidenceModalVisible(true);
-  };
+  }, []);
+
+  const handleOpenPreview = useCallback((title, url) => {
+    setPreviewTitle(title);
+    setPreviewPhotoUrl(url);
+  }, []);
 
   // Pilih foto bukti dari galeri
   const handlePickEvidenceGallery = async () => {
@@ -155,7 +325,7 @@ export default function ReportsScreen({
   };
 
   // Handler transisi cepat: menunggu -> diproses
-  const handleProcessReport = (report) => {
+  const handleProcessReport = useCallback((report) => {
     Alert.alert(
       'Mulai Perbaikan',
       `Ubah status laporan "${report.title}" menjadi Diproses?`,
@@ -178,176 +348,23 @@ export default function ReportsScreen({
         },
       ]
     );
-  };
+  }, [updateReportStatus]);
 
-  // Format tanggal ramah pengguna
-  const formatDate = (dateStr) => {
-    if (!dateStr) return '-';
-    try {
-      const d = new Date(dateStr);
-      if (isNaN(d.getTime())) return dateStr;
-      return d.toLocaleDateString('id-ID', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return dateStr;
-    }
-  };
-
-  // Badge Status Style Helper
-  const getBadgeStyle = (status) => {
-    const s = (status || '').toLowerCase();
-    switch (s) {
-      case 'selesai':
-        return {
-          bg: '#DCFCE7',
-          text: '#166534',
-          label: 'Selesai',
-        };
-      case 'diproses':
-        return {
-          bg: '#E0F2FE',
-          text: '#0369A1',
-          label: 'Diproses',
-        };
-      default:
-        return {
-          bg: '#FEF3C7',
-          text: '#92400E',
-          label: 'Menunggu',
-        };
-    }
-  };
+  const reportKeyExtractor = useCallback((item) => String(item.id), []);
 
   // Render Kartu Laporan Tugas Perbaikan
-  const renderReportItem = ({ item }) => {
-    const badge = getBadgeStyle(item.status);
-    const baseUrl = getApiBaseUrl();
-
-    // Foto langsung dari static file server — tidak perlu header auth
-    const damagePhotoFullUrl = item.photo_url
-      ? `${baseUrl}${item.photo_url}`
-      : null;
-    const evidencePhotoFullUrl = item.evidence_photo_url
-      ? `${baseUrl}${item.evidence_photo_url}`
-      : null;
-
-    return (
-      <View style={styles.card}>
-        {/* Header Kartu: Judul & Badge Status */}
-        <View style={styles.cardHeader}>
-          <View style={{ flex: 1, paddingRight: 8 }}>
-            <Text style={styles.cardTitle}>{item.title}</Text>
-            <Text style={styles.cardSubtitle}>
-              📍 {item.location_detail || item.classroom_name || 'Kampus'} • 👤{' '}
-              {item.reporter_name || 'Mahasiswa'}
-            </Text>
-          </View>
-          <View style={[styles.statusBadge, { backgroundColor: badge.bg }]}>
-            <Text style={[styles.statusBadgeText, { color: badge.text }]}>
-              {badge.label}
-            </Text>
-          </View>
-        </View>
-
-        {/* Deskripsi Kerusakan */}
-        {item.description ? (
-          <Text style={styles.cardDescription}>{item.description}</Text>
-        ) : null}
-
-        {/* Baris Foto: Foto Kerusakan & Foto Bukti */}
-        <View style={styles.photosRow}>
-          {item.photo_url ? (
-            <TouchableOpacity
-              style={styles.photoThumbButton}
-              onPress={() => {
-                setPreviewTitle('Foto Kerusakan Awal');
-                setPreviewPhotoUrl(damagePhotoFullUrl);
-              }}
-              activeOpacity={0.8}
-            >
-              <Image
-                source={{ uri: damagePhotoFullUrl }}
-                style={styles.photoThumb}
-                resizeMode="cover"
-              />
-              <Text style={styles.photoThumbLabel}>📸 Foto Kerusakan</Text>
-            </TouchableOpacity>
-          ) : (
-            <View style={styles.noPhotoBox}>
-              <Text style={styles.noPhotoText}>Tanpa Foto Kerusakan</Text>
-            </View>
-          )}
-
-          {item.evidence_photo_url ? (
-            <TouchableOpacity
-              style={styles.photoThumbButton}
-              onPress={() => {
-                setPreviewTitle('Foto Bukti Perbaikan (Admin)');
-                setPreviewPhotoUrl(evidencePhotoFullUrl);
-              }}
-              activeOpacity={0.8}
-            >
-              <Image
-                source={{ uri: evidencePhotoFullUrl }}
-                style={[styles.photoThumb, { borderColor: '#10B981' }]}
-                resizeMode="cover"
-              />
-              <Text style={[styles.photoThumbLabel, { color: '#059669' }]}>
-                ✅ Bukti Selesai
-              </Text>
-            </TouchableOpacity>
-          ) : item.status === 'diproses' ? (
-            <TouchableOpacity
-              style={styles.uploadEvidencePrompt}
-              onPress={() => handleOpenEvidenceModal(item)}
-            >
-              <Text style={styles.uploadEvidencePromptIcon}>📷</Text>
-              <Text style={styles.uploadEvidencePromptText}>+ Tambah Bukti</Text>
-            </TouchableOpacity>
-          ) : null}
-        </View>
-
-        {/* Footer: Waktu & Tombol Aksi Admin */}
-        <View style={styles.cardFooter}>
-          <Text style={styles.cardDate}>🕒 {formatDate(item.created_at)}</Text>
-
-          {/* Kontrol Aksi Transisi Status */}
-          {item.status === 'menunggu' && (
-            <TouchableOpacity
-              style={[styles.actionButton, styles.processButton]}
-              onPress={() => handleProcessReport(item)}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.actionButtonText}>⚙️ Proses Laporan</Text>
-            </TouchableOpacity>
-          )}
-
-          {item.status === 'diproses' && (
-            <TouchableOpacity
-              style={[styles.actionButton, styles.completeButton]}
-              onPress={() => handleOpenEvidenceModal(item)}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.actionButtonText}>
-                {item.evidence_photo_url ? '✓ Tandai Selesai' : '📸 Upload Bukti & Selesai'}
-              </Text>
-            </TouchableOpacity>
-          )}
-
-          {item.status === 'selesai' && (
-            <View style={styles.completedBadgeContainer}>
-              <Text style={styles.completedCheckText}>✓ Tuntas Diperbaiki</Text>
-            </View>
-          )}
-        </View>
-      </View>
-    );
-  };
+  const renderReportItem = useCallback(
+    ({ item }) => (
+      <ReportListItem
+        item={item}
+        baseUrl={baseUrl}
+        onPreviewPhoto={handleOpenPreview}
+        onOpenEvidenceModal={handleOpenEvidenceModal}
+        onProcessReport={handleProcessReport}
+      />
+    ),
+    [baseUrl, handleOpenPreview, handleOpenEvidenceModal, handleProcessReport]
+  );
 
   return (
     <View style={styles.container}>
@@ -393,10 +410,14 @@ export default function ReportsScreen({
       ) : (
         <FlatList
           data={filteredReports}
-          keyExtractor={(item) => String(item.id)}
+          keyExtractor={reportKeyExtractor}
           renderItem={renderReportItem}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
+          initialNumToRender={6}
+          maxToRenderPerBatch={6}
+          windowSize={5}
+          removeClippedSubviews={Platform.OS === 'android'}
           refreshControl={
             <RefreshControl
               refreshing={isRefreshing}

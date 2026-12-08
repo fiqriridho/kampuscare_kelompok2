@@ -77,14 +77,17 @@ function AppContent() {
     userRole: userProfile?.role,
   });
 
-  const handleLogout = () =>
-    handleAuthLogout(async () => {
-      try {
-        await unregisterNotifications();
-      } catch (error) {
-        console.warn('Gagal menghapus push token sebelum logout:', error);
-      }
-    });
+  const handleLogout = useCallback(
+    () =>
+      handleAuthLogout(async () => {
+        try {
+          await unregisterNotifications();
+        } catch (error) {
+          console.warn('Gagal menghapus push token sebelum logout:', error);
+        }
+      }),
+    [handleAuthLogout, unregisterNotifications]
+  );
 
   // Integrasi useReports hook untuk sinkronisasi REST API laporan
   const {
@@ -122,12 +125,40 @@ function AppContent() {
 
   // Ambil token untuk preview foto authenticated
   useEffect(() => {
+    let isActive = true;
     if (isAuthenticated) {
-      getAuthToken().then(setAuthToken);
+      getAuthToken().then((token) => {
+        if (isActive) {
+          setAuthToken(token);
+        }
+      });
     } else {
       setAuthToken(null);
     }
+    return () => {
+      isActive = false;
+    };
   }, [isAuthenticated]);
+
+  const handleNavigateReports = useCallback(() => {
+    setActiveTab(userProfile?.role === 'admin' ? 'Reports' : 'Profile');
+  }, [setActiveTab, userProfile?.role]);
+
+  const handleExitCamera = useCallback(() => {
+    setIsCameraFullscreen(false);
+    setActiveTab('Home');
+  }, [setActiveTab]);
+
+  const handleReportSubmitted = useCallback(() => {
+    setIsCameraFullscreen(false);
+    fetchReports();
+    setActiveTab('Profile');
+  }, [fetchReports, setActiveTab]);
+
+  const handleBackFromReportDetail = useCallback(() => {
+    setSelectedReportId(null);
+    setActiveTab('Home');
+  }, [setActiveTab]);
 
   // ----------------------------------------------------
   // LOADING SPLASH SCREEN SAAT MEMERIKSA SESI & HYDRATION
@@ -196,22 +227,15 @@ function AppContent() {
           userProfile={userProfile}
           reports={reports}
           isLoadingReports={isLoadingReports}
-          onNavigateReports={() => setActiveTab(userProfile?.role === 'admin' ? 'Reports' : 'Profile')}
+          onNavigateReports={handleNavigateReports}
         />
       )}
       {activeTab === 'Camera' && (
         <CameraScreen
           createReport={createReportWithNotification}
           onCameraFullscreenChange={setIsCameraFullscreen}
-          onExitCamera={() => {
-            setIsCameraFullscreen(false);
-            setActiveTab('Home');
-          }}
-          onReportSubmitted={() => {
-            setIsCameraFullscreen(false);
-            fetchReports();
-            setActiveTab('Profile');
-          }}
+          onExitCamera={handleExitCamera}
+          onReportSubmitted={handleReportSubmitted}
         />
       )}
       {activeTab === 'Reports' && userProfile?.role === 'admin' && (
@@ -242,10 +266,7 @@ function AppContent() {
         <ReportDetailScreen
           key={selectedReportId}
           reportId={selectedReportId}
-          onBack={() => {
-            setSelectedReportId(null);
-            setActiveTab('Home');
-          }}
+          onBack={handleBackFromReportDetail}
         />
       )}
 

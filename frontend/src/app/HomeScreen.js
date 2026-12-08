@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useCallback, useMemo } from 'react';
 import {
   StyleSheet,
   Text,
   View,
   ScrollView,
+  FlatList,
   TouchableOpacity,
   Image,
   ActivityIndicator,
@@ -34,15 +35,23 @@ export default function HomeScreen({
   } = useRooms();
 
   // Ambil laporan terbaru dari API (fallback ke mockReports jika laporan API masih kosong)
-  const displayReports = reports.length > 0
-    ? reports.slice(0, 5).map((r) => ({
-        id: String(r.id),
-        title: r.title,
-        location: r.location_detail || r.classroom_name || 'Kampus',
-        status: (r.status || 'menunggu').charAt(0).toUpperCase() + (r.status || 'menunggu').slice(1),
-        date: r.created_at ? new Date(r.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : 'Hari ini',
-      }))
-    : mockReports;
+  const displayReports = useMemo(() => {
+    if (reports.length === 0) {
+      return mockReports;
+    }
+    return reports.slice(0, 5).map((r) => ({
+      id: String(r.id),
+      title: r.title,
+      location: r.location_detail || r.classroom_name || 'Kampus',
+      status: (r.status || 'menunggu').charAt(0).toUpperCase() + (r.status || 'menunggu').slice(1),
+      date: r.created_at
+        ? new Date(r.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+        : 'Hari ini',
+    }));
+  }, [reports]);
+
+  const roomKeyExtractor = useCallback((item) => String(item.id), []);
+  const renderRoomItem = useCallback(({ item }) => <ClassroomCard item={item} />, []);
 
   return (
     <ScrollView
@@ -157,15 +166,18 @@ export default function HomeScreen({
         </View>
       ) : (
         /* Data Ruangan dari REST API */
-        <ScrollView
+        <FlatList
           horizontal
+          data={rooms}
+          keyExtractor={roomKeyExtractor}
+          renderItem={renderRoomItem}
           showsHorizontalScrollIndicator={false}
           style={styles.horizontalScroll}
-        >
-          {rooms.map((item) => (
-            <ClassroomCard key={item.id} item={item} />
-          ))}
-        </ScrollView>
+          contentContainerStyle={styles.horizontalScrollContent}
+          initialNumToRender={5}
+          maxToRenderPerBatch={5}
+          windowSize={3}
+        />
       )}
 
       {/* Laporan Kerusakan Teratas */}
@@ -268,6 +280,8 @@ const styles = StyleSheet.create({
   },
   horizontalScroll: {
     marginHorizontal: -20,
+  },
+  horizontalScrollContent: {
     paddingHorizontal: 20,
   },
   roomLoadingContainer: {

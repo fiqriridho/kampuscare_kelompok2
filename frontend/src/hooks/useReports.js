@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_ENDPOINTS } from '../constants/api';
 import { getReportsCacheKey } from '../constants/storage';
@@ -12,13 +12,24 @@ export const useReports = (userProfile = null) => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [filterStatus, setFilterStatus] = useState('Semua');
 
+  const isMountedRef = useRef(true);
+  const activeFetchControllerRef = useRef(null);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      activeFetchControllerRef.current?.abort();
+    };
+  }, []);
+
   const cacheKey = getReportsCacheKey(userProfile?.id || userProfile?.email);
 
   // Membaca cache laporan dari AsyncStorage
   const loadCachedReports = useCallback(async () => {
     try {
       const cached = await AsyncStorage.getItem(cacheKey);
-      if (cached) {
+      if (cached && isMountedRef.current) {
         const parsed = JSON.parse(cached);
         if (Array.isArray(parsed)) {
           setReports(parsed);
@@ -38,6 +49,10 @@ export const useReports = (userProfile = null) => {
         return;
       }
 
+      activeFetchControllerRef.current?.abort();
+      const controller = new AbortController();
+      activeFetchControllerRef.current = controller;
+
       setIsLoadingReports(true);
       setReportsError(null);
 
@@ -47,7 +62,9 @@ export const useReports = (userProfile = null) => {
           endpoint += `?status=${encodeURIComponent(statusParam.toLowerCase())}`;
         }
 
-        const res = await apiClient.get(endpoint);
+        const res = await apiClient.get(endpoint, { signal: controller.signal });
+        if (!isMountedRef.current || controller.signal.aborted) return;
+
         const data = res?.data || [];
 
         setReports(data);
@@ -58,12 +75,20 @@ export const useReports = (userProfile = null) => {
           await AsyncStorage.setItem(cacheKey, JSON.stringify(data)).catch(() => {});
         }
       } catch (err) {
+        if (err?.name === 'AbortError' || !isMountedRef.current) {
+          return;
+        }
         console.error('Error fetching reports:', err.message);
         setReportsError(err.message || 'Gagal memuat daftar laporan');
         // Fallback gunakan cache jika ada
         await loadCachedReports();
       } finally {
-        setIsLoadingReports(false);
+        if (activeFetchControllerRef.current === controller) {
+          activeFetchControllerRef.current = null;
+        }
+        if (isMountedRef.current && !controller.signal.aborted) {
+          setIsLoadingReports(false);
+        }
       }
     },
     [filterStatus, cacheKey, loadCachedReports, userProfile]
@@ -71,6 +96,10 @@ export const useReports = (userProfile = null) => {
 
   // Pull-to-refresh handler
   const handleRefresh = useCallback(async () => {
+    activeFetchControllerRef.current?.abort();
+    const controller = new AbortController();
+    activeFetchControllerRef.current = controller;
+
     setIsRefreshing(true);
     setReportsError(null);
     try {
@@ -78,17 +107,27 @@ export const useReports = (userProfile = null) => {
       if (filterStatus && filterStatus !== 'Semua') {
         endpoint += `?status=${encodeURIComponent(filterStatus.toLowerCase())}`;
       }
-      const res = await apiClient.get(endpoint);
+      const res = await apiClient.get(endpoint, { signal: controller.signal });
+      if (!isMountedRef.current || controller.signal.aborted) return;
+
       const data = res?.data || [];
       setReports(data);
       if (filterStatus === 'Semua') {
         await AsyncStorage.setItem(cacheKey, JSON.stringify(data)).catch(() => {});
       }
     } catch (err) {
+      if (err?.name === 'AbortError' || !isMountedRef.current) {
+        return;
+      }
       console.error('Error refreshing reports:', err.message);
       setReportsError(err.message || 'Gagal menyegarkan data');
     } finally {
-      setIsRefreshing(false);
+      if (activeFetchControllerRef.current === controller) {
+        activeFetchControllerRef.current = null;
+      }
+      if (isMountedRef.current) {
+        setIsRefreshing(false);
+      }
     }
   }, [filterStatus, cacheKey]);
 

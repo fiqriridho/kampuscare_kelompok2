@@ -107,10 +107,24 @@ export default function CameraScreen({
     useState(false);
   const mapRef = useRef(null);
   const reverseGeocodeSequence = useRef(0);
+  const reverseGeocodeControllerRef = useRef(null);
   const previousInsideCampus = useRef(null);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      reverseGeocodeControllerRef.current?.abort();
+    };
+  }, []);
 
   const refreshReverseAddress = useCallback(async (latitude, longitude) => {
     const sequence = ++reverseGeocodeSequence.current;
+    reverseGeocodeControllerRef.current?.abort();
+    const controller = new AbortController();
+    reverseGeocodeControllerRef.current = controller;
+
     setLocationAddressLoading(true);
     setLocationAddress('');
 
@@ -120,7 +134,7 @@ export default function CameraScreen({
       if (Platform.OS === 'web') {
         const response = await fetch(
           `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(latitude)}&lon=${encodeURIComponent(longitude)}&zoom=18&addressdetails=1`,
-          { headers: { Accept: 'application/json' } }
+          { headers: { Accept: 'application/json' }, signal: controller.signal }
         );
         if (!response.ok) {
           throw new Error(`Reverse geocoding gagal dengan status ${response.status}`);
@@ -145,18 +159,22 @@ export default function CameraScreen({
         }
       }
 
-      if (sequence === reverseGeocodeSequence.current) {
+      if (isMountedRef.current && sequence === reverseGeocodeSequence.current) {
         setLocationAddress(
           formatted || 'Alamat tidak ditemukan untuk titik ini'
         );
       }
     } catch (error) {
+      if (error?.name === 'AbortError' || !isMountedRef.current) return;
       console.error('Reverse geocoding gagal:', error);
       if (sequence === reverseGeocodeSequence.current) {
         setLocationAddress('Alamat tidak dapat diperoleh. Periksa koneksi internet.');
       }
     } finally {
-      if (sequence === reverseGeocodeSequence.current) {
+      if (reverseGeocodeControllerRef.current === controller) {
+        reverseGeocodeControllerRef.current = null;
+      }
+      if (isMountedRef.current && sequence === reverseGeocodeSequence.current) {
         setLocationAddressLoading(false);
       }
     }
@@ -244,12 +262,16 @@ export default function CameraScreen({
       const location = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced,
       });
+      if (!isMountedRef.current) return;
       applyLocation(location);
     } catch (error) {
+      if (!isMountedRef.current) return;
       console.error('Gagal mengambil lokasi:', error);
       setLocationError('Lokasi aktual tidak dapat diperoleh. Coba lagi atau periksa GPS.');
     } finally {
-      setLocationLoading(false);
+      if (isMountedRef.current) {
+        setLocationLoading(false);
+      }
     }
   }, [applyLocation, locationPermission, requestLocationPermission]);
 
@@ -300,8 +322,13 @@ export default function CameraScreen({
         setIsCameraReady(false);
       } else if (resumed) {
         getPermission()
-          .then(setRefreshedPermission)
+          .then((perm) => {
+            if (isMountedRef.current) {
+              setRefreshedPermission(perm);
+            }
+          })
           .catch((error) => {
+            if (!isMountedRef.current) return;
             console.error('Gagal memeriksa ulang izin kamera', error);
             setErrorMessage('Status izin kamera tidak dapat diperiksa. Coba buka ulang tab kamera.');
           });

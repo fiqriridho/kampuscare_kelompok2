@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
@@ -14,22 +14,46 @@ export default function ReportDetailScreen({ reportId, onBack }) {
   const [report, setReport] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
+  const activeControllerRef = useRef(null);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      activeControllerRef.current?.abort();
+    };
+  }, []);
 
   const loadReport = useCallback(async () => {
+    activeControllerRef.current?.abort();
+    const controller = new AbortController();
+    activeControllerRef.current = controller;
+
     setIsLoading(true);
     setErrorMessage('');
 
     try {
-      const response = await apiClient.get(API_ENDPOINTS.REPORT_BY_ID(reportId));
+      const response = await apiClient.get(API_ENDPOINTS.REPORT_BY_ID(reportId), {
+        signal: controller.signal,
+      });
+      if (!isMountedRef.current || controller.signal.aborted) return;
+
       if (!response?.data) {
         throw new Error('Detail laporan tidak ditemukan.');
       }
       setReport(response.data);
     } catch (error) {
+      if (error?.name === 'AbortError' || !isMountedRef.current) return;
       console.error('Gagal memuat detail laporan:', error);
       setErrorMessage(error.message || 'Detail laporan tidak dapat dimuat.');
     } finally {
-      setIsLoading(false);
+      if (activeControllerRef.current === controller) {
+        activeControllerRef.current = null;
+      }
+      if (isMountedRef.current) {
+        setIsLoading(false);
+      }
     }
   }, [reportId]);
 

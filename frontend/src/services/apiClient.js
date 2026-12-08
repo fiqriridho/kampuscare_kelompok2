@@ -23,13 +23,28 @@ async function request(endpoint, options = {}) {
     headers = {},
     timeoutMs = DEFAULT_TIMEOUT_MS,
     isMultipart = false,
+    signal: externalSignal = null,
   } = options;
 
   const baseUrl = getApiBaseUrl();
   const fullUrl = endpoint.startsWith('http') ? endpoint : `${baseUrl}${endpoint}`;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let didTimeout = false;
+  const onExternalAbort = () => controller.abort();
+
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+
+  const timer = setTimeout(() => {
+    didTimeout = true;
+    controller.abort();
+  }, timeoutMs);
 
   try {
     const token = await getAuthToken();
@@ -55,8 +70,6 @@ async function request(endpoint, options = {}) {
       signal: controller.signal,
     });
 
-    clearTimeout(timer);
-
     // Tangani respons 401 (Unauthorized / Token Expired / Blacklisted)
     if (response.status === 401) {
       authHandler.emit401();
@@ -81,10 +94,11 @@ async function request(endpoint, options = {}) {
 
     return data;
   } catch (error) {
-    clearTimeout(timer);
-
-    // Tangani timeout AbortController
+    // Tangani pembatalan request dari caller (unmount / filter berubah) vs timeout
     if (error.name === 'AbortError') {
+      if (!didTimeout && externalSignal?.aborted) {
+        throw error;
+      }
       console.warn(`[apiClient] Request timeout ke: ${fullUrl}`);
       throw new ApiError('Koneksi waktu habis (timeout). Silakan coba lagi.', 408);
     }
@@ -108,6 +122,11 @@ async function request(endpoint, options = {}) {
     }
 
     throw new ApiError(message || 'Terjadi kesalahan pada jaringan', 0);
+  } finally {
+    clearTimeout(timer);
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
   }
 }
 

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Platform, Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
@@ -105,32 +105,45 @@ export const useAuth = () => {
   const [userProfile, setUserProfile] = useState(null);
   const [reportHistory, setReportHistory] = useState(INITIAL_REPORTS_HISTORY);
 
+  const isMountedRef = useRef(true);
+  const sessionControllerRef = useRef(null);
+
   // ----------------------------------------------------
   // 1. VALIDASI SESI: OTENTIKASI BERGANTUNG PADA SESSION/TOKEN
   // ----------------------------------------------------
   // Aplikasi TIDAK menganggap user authenticated hanya karena data profile ada di AsyncStorage.
   // Status login WAJIB divalidasi dari ketersediaan session token di SecureStore.
   useEffect(() => {
+    isMountedRef.current = true;
     checkActiveSession();
 
     // Subscribe ke event 401 Unauthorized terpusat
     const unsubscribe401 = authHandler.on401(async () => {
       console.warn('Menerima event 401 Unauthorized: Sesi kedaluwarsa, membersihkan auth state.');
       await removeAuthToken();
-      setIsAuthenticated(false);
+      if (isMountedRef.current) {
+        setIsAuthenticated(false);
+      }
     });
 
     return () => {
+      isMountedRef.current = false;
+      sessionControllerRef.current?.abort();
       unsubscribe401();
     };
   }, []);
 
-  const checkActiveSession = async () => {
+  const checkActiveSession = useCallback(async () => {
+    sessionControllerRef.current?.abort();
+    const controller = new AbortController();
+    sessionControllerRef.current = controller;
+
     try {
       setIsLoadingSession(true);
 
       // Langkah 1: Cek apakah token sesi ada di SecureStore (atau in-memory web)
       const token = await getAuthToken();
+      if (!isMountedRef.current || controller.signal.aborted) return;
 
       // VALIDASI KRUSIAL: Jika token tidak ada / kosong, user TIDAK authenticated
       if (!token || typeof token !== 'string' || token.trim() === '') {
@@ -148,15 +161,22 @@ export const useAuth = () => {
             Authorization: `Bearer ${token}`,
             Accept: 'application/json',
           },
+          signal: controller.signal,
         });
+
+        if (!isMountedRef.current || controller.signal.aborted) return;
 
         if (response.ok) {
           const data = await response.json();
+          if (!isMountedRef.current || controller.signal.aborted) return;
+
           if (data && data.user) {
             setUserProfile(data.user);
             await AsyncStorage.setItem(ASYNC_PROFILE_KEY, JSON.stringify(data.user));
           }
           const storedHistory = await AsyncStorage.getItem(ASYNC_HISTORY_KEY);
+          if (!isMountedRef.current || controller.signal.aborted) return;
+
           if (storedHistory) {
             setReportHistory(JSON.parse(storedHistory));
           }
@@ -168,14 +188,20 @@ export const useAuth = () => {
         if (response.status === 401 || response.status === 403 || response.status === 404) {
           console.warn('Sesi tidak valid atau telah kedaluwarsa di backend (401). Membersihkan token.');
           await removeAuthToken();
-          setIsAuthenticated(false);
+          if (isMountedRef.current) {
+            setIsAuthenticated(false);
+          }
           return;
         }
       } catch (netErr) {
+        if (netErr?.name === 'AbortError' || !isMountedRef.current) {
+          return;
+        }
         // Jika server backend offline saat startup, gunakan cache offline jika token ada
         console.warn('Tidak dapat menghubungi server auth saat ini, menggunakan cache:', netErr);
         const storedProfile = await AsyncStorage.getItem(ASYNC_PROFILE_KEY);
         const storedHistory = await AsyncStorage.getItem(ASYNC_HISTORY_KEY);
+        if (!isMountedRef.current) return;
 
         if (storedProfile) {
           setUserProfile(JSON.parse(storedProfile));
@@ -187,12 +213,18 @@ export const useAuth = () => {
         return;
       }
     } catch (error) {
+      if (error?.name === 'AbortError' || !isMountedRef.current) return;
       console.error('Error saat verifikasi sesi', error);
       setIsAuthenticated(false);
     } finally {
-      setIsLoadingSession(false);
+      if (sessionControllerRef.current === controller) {
+        sessionControllerRef.current = null;
+      }
+      if (isMountedRef.current) {
+        setIsLoadingSession(false);
+      }
     }
-  };
+  }, []);
 
   // ----------------------------------------------------
   // 2. LOGIKA LOGIN & VALIDASI

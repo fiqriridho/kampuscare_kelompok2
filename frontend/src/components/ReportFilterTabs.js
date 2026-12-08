@@ -8,7 +8,7 @@ const FILTER_OPTIONS = [
   { key: 'selesai', label: 'Selesai' },
 ];
 
-export default function ReportFilterTabs({ activeFilter, onSelectFilter, counts = {} }) {
+function ReportFilterTabs({ activeFilter, onSelectFilter, counts = {} }) {
   return (
     <View style={styles.container}>
       <ScrollView
@@ -97,3 +97,5 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
 });
+
+export default React.memo(ReportFilterTabs);

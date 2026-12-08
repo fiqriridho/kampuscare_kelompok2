@@ -60,6 +60,11 @@ export function AppStateProvider({ children }) {
 
   const appStateRef = useRef(AppState.currentState || 'active');
   const foregroundCallbacksRef = useRef(new Set());
+  const prefsRef = useRef({ displayName, theme, notificationsEnabled });
+
+  useEffect(() => {
+    prefsRef.current = { displayName, theme, notificationsEnabled };
+  }, [displayName, theme, notificationsEnabled]);
 
   // Task 02: Hydration saat aplikasi dimulai
   useEffect(() => {
@@ -127,11 +132,7 @@ export function AppStateProvider({ children }) {
       if (nextAppState === 'background' || nextAppState === 'inactive') {
         setLastBackgroundAt(nowIso);
         // Pastikan preferensi terbaru tersimpan sebelum aplikasi masuk background
-        persistPreferences({
-          displayName,
-          theme,
-          notificationsEnabled,
-        });
+        persistPreferences(prefsRef.current);
       }
 
       if (
@@ -151,7 +152,7 @@ export function AppStateProvider({ children }) {
     return () => {
       subscription.remove();
     };
-  }, [displayName, theme, notificationsEnabled, persistPreferences]);
+  }, [persistPreferences]);
 
   const registerForegroundCallback = useCallback((callback) => {
     foregroundCallbacksRef.current.add(callback);

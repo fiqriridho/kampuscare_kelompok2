@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { mapRoomStatus } from '../hooks/useRooms';
 
-export default function ClassroomCard({ item }) {
+function ClassroomCard({ item }) {
   const statusInfo = mapRoomStatus(item.status);
 
   return (
@@ -79,3 +79,5 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
   },
 });
+
+export default React.memo(ClassroomCard);

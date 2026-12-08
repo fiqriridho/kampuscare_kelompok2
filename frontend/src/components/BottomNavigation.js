@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 
-export default function BottomNavigation({ activeTab, setActiveTab, userRole = 'mahasiswa' }) {
+function BottomNavigation({ activeTab, setActiveTab, userRole = 'mahasiswa' }) {
   const isAdmin = userRole === 'admin';
 
   return (
@@ -114,3 +114,5 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 });
+
+export default React.memo(BottomNavigation);

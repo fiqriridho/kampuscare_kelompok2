@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { getApiBaseUrl, API_ENDPOINTS } from '../constants/api';
 import { getAuthToken } from './useAuth';
 
@@ -76,67 +76,34 @@ export const useRooms = () => {
   const [isOffline, setIsOffline] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const fetchRooms = async () => {
-    setIsLoadingRooms(true);
-    setRoomsError(null);
-    setIsOffline(false);
-    try {
-      const token = await getAuthToken();
-      if (!token) {
-        throw new Error('Token otentikasi tidak ditemukan. Silakan login terlebih dahulu.');
-      }
+  const isMountedRef = useRef(true);
+  const activeControllerRef = useRef(null);
 
-      const baseUrl = getApiBaseUrl();
-      const response = await fetch(`${baseUrl}${API_ENDPOINTS.ROOMS}`, {
-        method: 'GET',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: 'application/json',
-        },
-      });
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      activeControllerRef.current?.abort();
+    };
+  }, []);
 
-      if (response.status === 401) {
-        const errorJson = await response.json().catch(() => ({}));
-        throw new Error(
-          errorJson.error || 'Sesi telah kedaluwarsa atau token tidak valid. Silakan login kembali.'
-        );
-      }
+  const loadRooms = useCallback(async ({ isRefresh = false } = {}) => {
+    activeControllerRef.current?.abort();
+    const controller = new AbortController();
+    activeControllerRef.current = controller;
 
-      if (!response.ok) {
-        throw new Error(`HTTP Error (${response.status}) saat mengambil data ruangan`);
-      }
-
-      const data = await response.json();
-      if (Array.isArray(data)) {
-        // Mapping JSON response ke Data Model Room
-        const mappedRooms = data.map((item) => ({
-          id: item.id,
-          name: item.name,
-          status: item.status,
-          capacity: item.capacity,
-          location: item.location,
-          facilities: item.facilities,
-        }));
-        setRooms(mappedRooms);
-        setIsOffline(false);
-      } else {
-        throw new Error('Format data ruangan tidak valid dari server');
-      }
-    } catch (error) {
-      console.error('Error fetching rooms:', error);
-      setIsOffline(isNetworkError(error));
-      setRoomsError(getRoomsErrorMessage(error));
-    } finally {
-      setIsLoadingRooms(false);
+    if (isRefresh) {
+      setIsRefreshing(true);
+    } else {
+      setIsLoadingRooms(true);
     }
-  };
-
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
     setRoomsError(null);
     setIsOffline(false);
+
     try {
       const token = await getAuthToken();
+      if (!isMountedRef.current || controller.signal.aborted) return;
+
       if (!token) {
         throw new Error('Token otentikasi tidak ditemukan. Silakan login terlebih dahulu.');
       }
@@ -148,6 +115,7 @@ export const useRooms = () => {
           Authorization: `Bearer ${token}`,
           Accept: 'application/json',
         },
+        signal: controller.signal,
       });
 
       if (response.status === 401) {
@@ -158,10 +126,16 @@ export const useRooms = () => {
       }
 
       if (!response.ok) {
-        throw new Error(`HTTP Error (${response.status}) saat menyegarkan data ruangan`);
+        throw new Error(
+          isRefresh
+            ? `HTTP Error (${response.status}) saat menyegarkan data ruangan`
+            : `HTTP Error (${response.status}) saat mengambil data ruangan`
+        );
       }
 
       const data = await response.json();
+      if (!isMountedRef.current || controller.signal.aborted) return;
+
       if (Array.isArray(data)) {
         // Mapping JSON response ke Data Model Room
         const mappedRooms = data.map((item) => ({
@@ -179,18 +153,32 @@ export const useRooms = () => {
         throw new Error('Format data ruangan tidak valid dari server');
       }
     } catch (error) {
-      console.error('Error refreshing rooms:', error);
+      if (error?.name === 'AbortError' || !isMountedRef.current) {
+        return;
+      }
+      console.error(isRefresh ? 'Error refreshing rooms:' : 'Error fetching rooms:', error);
       setIsOffline(isNetworkError(error));
       setRoomsError(getRoomsErrorMessage(error));
     } finally {
-      setIsRefreshing(false);
+      if (activeControllerRef.current === controller) {
+        activeControllerRef.current = null;
+      }
+      if (isMountedRef.current) {
+        if (isRefresh) {
+          setIsRefreshing(false);
+        } else {
+          setIsLoadingRooms(false);
+        }
+      }
     }
-  };
+  }, []);
 
+  const fetchRooms = useCallback(() => loadRooms({ isRefresh: false }), [loadRooms]);
+  const handleRefresh = useCallback(() => loadRooms({ isRefresh: true }), [loadRooms]);
 
   useEffect(() => {
     fetchRooms();
-  }, []);
+  }, [fetchRooms]);
 
   return {
     rooms,

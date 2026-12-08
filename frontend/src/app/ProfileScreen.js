@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   StyleSheet,
   Text,
@@ -21,13 +21,106 @@ if (Platform.OS !== 'web') {
   ProfileMarker = Maps.Marker;
 }
 
+const ProfileHistoryItem = React.memo(function ProfileHistoryItem({ item, baseUrl }) {
+  const photoSource = item.photo_url
+    ? { uri: `${baseUrl}${item.photo_url}` }
+    : item.photoUri
+    ? { uri: item.photoUri }
+    : null;
+
+  const statusNorm = (item.status || 'menunggu').toLowerCase();
+  const isSuccess = statusNorm === 'selesai';
+  const isWarning = statusNorm === 'menunggu';
+  const statusDisplay = statusNorm.charAt(0).toUpperCase() + statusNorm.slice(1);
+
+  const dateDisplay = item.created_at
+    ? new Date(item.created_at).toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      })
+    : item.date || 'Hari ini';
+
+  const hasCoords =
+    (item.latitude !== undefined || item.location_latitude !== undefined) &&
+    (item.longitude !== undefined || item.location_longitude !== undefined);
+  const lat = hasCoords ? Number(item.latitude ?? item.location_latitude) : 0;
+  const lng = hasCoords ? Number(item.longitude ?? item.location_longitude) : 0;
+
+  return (
+    <View style={styles.historyCard}>
+      {photoSource ? (
+        <Image
+          source={photoSource}
+          style={styles.historyPhoto}
+          accessibilityLabel="Foto laporan kerusakan"
+        />
+      ) : null}
+      <View style={{ flex: 1 }}>
+        <Text style={styles.historyTitle}>{item.title}</Text>
+        <Text style={styles.historyLocation}>
+          📍 {item.location_detail || item.location || 'Kampus'}
+        </Text>
+        {hasCoords ? (
+          <View style={styles.historyLocationInfo}>
+            <Text style={styles.historyCoordinates}>
+              {lat.toFixed(6)}, {lng.toFixed(6)}
+            </Text>
+            {item.location_address || item.address ? (
+              <Text style={styles.historyAddress} numberOfLines={2}>
+                {item.location_address || item.address}
+              </Text>
+            ) : null}
+            {ProfileMapView ? (
+              <ProfileMapView
+                style={styles.historyMap}
+                scrollEnabled={false}
+                zoomEnabled={false}
+                pitchEnabled={false}
+                rotateEnabled={false}
+                initialRegion={{
+                  latitude: lat,
+                  longitude: lng,
+                  latitudeDelta: 0.004,
+                  longitudeDelta: 0.004,
+                }}
+              >
+                <ProfileMarker
+                  coordinate={{
+                    latitude: lat,
+                    longitude: lng,
+                  }}
+                />
+              </ProfileMapView>
+            ) : null}
+          </View>
+        ) : null}
+        {item.description ? (
+          <Text style={styles.historyDescription} numberOfLines={3}>
+            {item.description}
+          </Text>
+        ) : null}
+        <Text style={styles.historyDate}>{dateDisplay}</Text>
+      </View>
+      <View
+        style={[
+          styles.reportStatusBadge,
+          isSuccess ? styles.badgeSuccess : isWarning ? styles.badgeDanger : styles.badgeWarning,
+        ]}
+      >
+        <Text style={styles.reportStatusText}>{statusDisplay}</Text>
+      </View>
+    </View>
+  );
+});
+
 export default function ProfileScreen({
   userProfile,
   reportHistory = [],
   handleLogout,
   authToken = null,
 }) {
-  const baseUrl = getApiBaseUrl();
+  const baseUrl = useMemo(() => getApiBaseUrl(), []);
   const {
     displayName,
     isDark,
@@ -54,12 +147,12 @@ export default function ProfileScreen({
     }
   }, [effectiveName, isEditingName]);
 
-  const handleSaveName = () => {
+  const handleSaveName = useCallback(() => {
     const trimmed = nameDraft.trim();
     if (!trimmed) return;
     updateDisplayName(trimmed);
     setIsEditingName(false);
-  };
+  }, [nameDraft, updateDisplayName]);
 
   return (
     <ScrollView
@@ -117,94 +210,9 @@ export default function ProfileScreen({
           </Text>
         </View>
       ) : (
-        reportHistory.map((item) => {
-          const photoSource = item.photo_url
-            ? { uri: `${baseUrl}${item.photo_url}` }
-            : item.photoUri
-            ? { uri: item.photoUri }
-            : null;
-
-          const statusNorm = (item.status || 'menunggu').toLowerCase();
-          const isSuccess = statusNorm === 'selesai';
-          const isWarning = statusNorm === 'menunggu';
-          const statusDisplay = statusNorm.charAt(0).toUpperCase() + statusNorm.slice(1);
-
-          const dateDisplay = item.created_at
-            ? new Date(item.created_at).toLocaleDateString('id-ID', {
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric',
-              })
-            : item.date || 'Hari ini';
-
-          return (
-            <View key={item.id} style={styles.historyCard}>
-              {photoSource ? (
-                <Image
-                  source={photoSource}
-                  style={styles.historyPhoto}
-                  accessibilityLabel="Foto laporan kerusakan"
-                />
-              ) : null}
-              <View style={{ flex: 1 }}>
-                <Text style={styles.historyTitle}>{item.title}</Text>
-                <Text style={styles.historyLocation}>
-                  📍 {item.location_detail || item.location || 'Kampus'}
-                </Text>
-                {(item.latitude !== undefined || item.location_latitude !== undefined) &&
-                (item.longitude !== undefined || item.location_longitude !== undefined) ? (
-                  <View style={styles.historyLocationInfo}>
-                    <Text style={styles.historyCoordinates}>
-                      {Number(item.latitude ?? item.location_latitude).toFixed(6)},{' '}
-                      {Number(item.longitude ?? item.location_longitude).toFixed(6)}
-                    </Text>
-                    {(item.location_address || item.address) ? (
-                      <Text style={styles.historyAddress} numberOfLines={2}>
-                        {item.location_address || item.address}
-                      </Text>
-                    ) : null}
-                    {ProfileMapView ? (
-                      <ProfileMapView
-                        style={styles.historyMap}
-                        scrollEnabled={false}
-                        zoomEnabled={false}
-                        pitchEnabled={false}
-                        rotateEnabled={false}
-                        initialRegion={{
-                          latitude: Number(item.latitude ?? item.location_latitude),
-                          longitude: Number(item.longitude ?? item.location_longitude),
-                          latitudeDelta: 0.004,
-                          longitudeDelta: 0.004,
-                        }}
-                      >
-                        <ProfileMarker
-                          coordinate={{
-                            latitude: Number(item.latitude ?? item.location_latitude),
-                            longitude: Number(item.longitude ?? item.location_longitude),
-                          }}
-                        />
-                      </ProfileMapView>
-                    ) : null}
-                  </View>
-                ) : null}
-                {item.description ? (
-                  <Text style={styles.historyDescription} numberOfLines={3}>
-                    {item.description}
-                  </Text>
-                ) : null}
-                <Text style={styles.historyDate}>{dateDisplay}</Text>
-              </View>
-              <View
-                style={[
-                  styles.reportStatusBadge,
-                  isSuccess ? styles.badgeSuccess : isWarning ? styles.badgeDanger : styles.badgeWarning,
-                ]}
-              >
-                <Text style={styles.reportStatusText}>{statusDisplay}</Text>
-              </View>
-            </View>
-          );
-        })
+        reportHistory.map((item) => (
+          <ProfileHistoryItem key={item.id} item={item} baseUrl={baseUrl} />
+        ))
       )}
 
       {/* Pengaturan & Preferensi (Settings - Global State + AsyncStorage) */}

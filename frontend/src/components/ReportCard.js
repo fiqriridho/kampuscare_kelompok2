@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-export default function ReportCard({ report }) {
+function ReportCard({ report }) {
   const getBadgeStyle = (status) => {
     switch (status) {
       case 'Selesai':
@@ -91,3 +91,5 @@ const styles = StyleSheet.create({
     color: '#64748B',
   },
 });
+
+export default React.memo(ReportCard);
