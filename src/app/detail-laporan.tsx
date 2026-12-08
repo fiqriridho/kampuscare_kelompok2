@@ -1,0 +1,225 @@
+import React, { useCallback, useState } from "react";
+import {
+  Image,
+  Linking,
+  SafeAreaView,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useAuth } from "../context/AuthContext";
+import { Banner } from "../components/ui/Banner";
+import { Card } from "../components/ui/Card";
+import { ReportStatusBadge, reportStatusLabel } from "../components/ui/ReportStatusBadge";
+import { Skeleton } from "../components/ui/Skeleton";
+import { colors } from "../theme/colors";
+import { spacing } from "../theme/spacing";
+import { typography } from "../theme/typography";
+import type { FacilityReportRow, ReportStatus, ReportStatusHistoryRow } from "../services/reportService";
+import { localReportService } from "../services/localReportService";
+
+type ReportDetails = {
+  report: FacilityReportRow;
+  history: ReportStatusHistoryRow[];
+  photoUrls: string[];
+  documentUrl: string | null;
+};
+
+const trackedStatuses: ReportStatus[] = ["dikirim", "diterima", "diproses", "selesai"];
+
+const formatDateTime = (value: string) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Tanggal tidak tersedia";
+  return `${date.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  })}, ${date.toLocaleTimeString("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+  })}`;
+};
+
+export default function DetailLaporanScreen() {
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id?: string | string[] }>();
+  const { userId, isReady, isAuthenticated } = useAuth();
+  const reportId = typeof id === "string" ? id : undefined;
+  const [details, setDetails] = useState<ReportDetails | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadDetails = useCallback(async (active?: () => boolean) => {
+    if (!reportId || !userId) {
+      setError("Laporan atau sesi akun tidak tersedia.");
+      setIsLoading(false);
+      return;
+    }
+
+    try {
+      const report = await localReportService.getUserReportById(reportId, userId);
+      if (!report) {
+        setDetails(null);
+        setError("Laporan tidak ditemukan atau tidak dapat diakses.");
+        return;
+      }
+
+      const photoUrls = report.photo_urls;
+      const documentUrl = report.document_url;
+
+      if (!active || active()) {
+        setDetails({ report, history: [], photoUrls, documentUrl });
+        setError("");
+      }
+    } catch (loadError) {
+      if (!active || active()) {
+        setError(loadError instanceof Error ? loadError.message : "Detail laporan gagal dimuat.");
+      }
+    } finally {
+      if (!active || active()) setIsLoading(false);
+    }
+  }, [reportId, userId]);
+
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    void loadDetails(() => active);
+    return () => { active = false; };
+  }, [loadDetails]));
+
+  const openDocument = async () => {
+    if (!details?.documentUrl) return;
+    try {
+      await Linking.openURL(details.documentUrl);
+    } catch (openError) {
+      setError(openError instanceof Error ? openError.message : "Dokumen tidak dapat dibuka.");
+    }
+  };
+
+  if (!isReady || !isAuthenticated) return null;
+
+  const report = details?.report;
+  const currentStatus = report?.status ?? "dikirim";
+  const history = details?.history.length
+    ? details.history
+    : report
+      ? [{
+          id: `initial-${report.id}`,
+          report_id: report.id,
+          status: currentStatus,
+          note: report.status_note ?? null,
+          changed_by: null,
+          created_at: report.created_at,
+        }]
+      : [];
+  const pendingStatuses = report && currentStatus !== "ditolak"
+    ? trackedStatuses.slice(trackedStatuses.indexOf(currentStatus) + 1)
+    : [];
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+      <StatusBar style="dark" />
+      <ScrollView contentContainerStyle={{ padding: spacing.screen, gap: spacing.md }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+          <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Kembali" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name="chevron-back" size={24} color={colors.textStrong} />
+          </TouchableOpacity>
+          <Text style={[typography.title, { color: colors.textStrong }]}>Detail Laporan</Text>
+        </View>
+
+        {error ? <Banner variant="error" message={error} /> : null}
+        {isLoading ? <Skeleton /> : null}
+        {!isLoading && report ? (
+          <>
+            <Card style={{ gap: spacing.md }}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.md }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[typography.caption, { color: colors.textMuted }]}>Kode laporan</Text>
+                  <Text style={[typography.heading, { color: colors.textStrong, marginTop: spacing.xs }]}>{report.ticket_code ?? "Belum tersedia"}</Text>
+                </View>
+                <ReportStatusBadge status={currentStatus} />
+              </View>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>{formatDateTime(report.created_at)}</Text>
+            </Card>
+
+            {details.photoUrls.length ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
+                {details.photoUrls.map((uri, index) => (
+                  <Image key={`${report.id}-photo-${index}`} source={{ uri }} style={{ width: 260, height: 200, borderRadius: spacing.radiusPanel, backgroundColor: colors.border }} accessibilityLabel={`Foto kerusakan ${index + 1}`} />
+                ))}
+              </ScrollView>
+            ) : null}
+
+            <Card style={{ gap: spacing.md }}>
+              <Text style={typography.heading}>Informasi kerusakan</Text>
+              <InfoRow label="Gedung" value={report.building ?? "Belum diisi"} />
+              <InfoRow label="Ruangan" value={report.room ?? "Belum diisi"} />
+              <InfoRow label="Jenis kerusakan" value={report.damage_type ?? "Belum tersedia"} />
+              <InfoRow label="Keparahan" value={report.severity ?? "Belum tersedia"} />
+              <View style={{ gap: spacing.xs }}>
+                <Text style={[typography.label, { color: colors.textMuted }]}>Deskripsi</Text>
+                <Text style={[typography.body, { color: colors.textStrong }]}>{report.description}</Text>
+              </View>
+              {report.document_name ? (
+                <TouchableOpacity onPress={() => void openDocument()} accessibilityRole="button" style={{ minHeight: 52, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, borderRadius: spacing.radiusControl, backgroundColor: colors.primary50 }}>
+                  <Ionicons name="document-text-outline" size={20} color={colors.primary800} />
+                  <Text style={[typography.label, { color: colors.primary800, flex: 1 }]} numberOfLines={1}>{report.document_name}</Text>
+                  <Ionicons name="open-outline" size={20} color={colors.primary800} />
+                </TouchableOpacity>
+              ) : null}
+            </Card>
+
+            <Card style={{ gap: spacing.base }}>
+              <Text style={typography.heading}>Linimasa status</Text>
+              {history.map((item, index) => (
+                <View key={item.id} style={{ flexDirection: "row", gap: spacing.md }}>
+                  <View style={{ alignItems: "center" }}>
+                    <Ionicons
+                      name={item.status === "ditolak" ? "close-circle" : "checkmark-circle"}
+                      size={22}
+                      color={item.status === "ditolak" ? colors.errorText : colors.primary600}
+                    />
+                    {index < history.length - 1 || pendingStatuses.length > 0 ? <View style={{ width: 2, flex: 1, minHeight: 32, backgroundColor: colors.border }} /> : null}
+                  </View>
+                  <View style={{ flex: 1, paddingBottom: spacing.md }}>
+                    <Text style={[typography.label, { color: colors.textStrong }]}>{reportStatusLabel(item.status)}</Text>
+                    <Text style={[typography.caption, { color: colors.textMuted, marginTop: spacing.xs }]}>{formatDateTime(item.created_at)}</Text>
+                    {item.note ? <Text style={[typography.body, { color: colors.textBody, marginTop: spacing.sm }]}>{item.note}</Text> : null}
+                  </View>
+                </View>
+              ))}
+              {pendingStatuses.map((status, index) => (
+                <View key={`pending-${status}`} style={{ flexDirection: "row", gap: spacing.md }}>
+                  <View style={{ alignItems: "center" }}>
+                    <Ionicons name="ellipse-outline" size={22} color={colors.border} />
+                    {index < pendingStatuses.length - 1 ? <View style={{ width: 2, flex: 1, minHeight: 32, backgroundColor: colors.border }} /> : null}
+                  </View>
+                  <View style={{ flex: 1, paddingBottom: spacing.md }}>
+                    <Text style={[typography.label, { color: colors.textMuted }]}>
+                      Belum {reportStatusLabel(status).toLowerCase()}
+                    </Text>
+                    <Text style={[typography.caption, { color: colors.textMuted, marginTop: spacing.xs }]}>
+                      Belum ada pembaruan status ini.
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </Card>
+          </>
+        ) : null}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function InfoRow({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={{ flexDirection: "row", justifyContent: "space-between", gap: spacing.md, paddingBottom: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+      <Text style={[typography.label, { color: colors.textMuted }]}>{label}</Text>
+      <Text style={[typography.body, { color: colors.textStrong, textAlign: "right", flex: 1 }]}>{value}</Text>
+    </View>
+  );
+}

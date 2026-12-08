@@ -1,78 +1,46 @@
-import React, { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  SafeAreaView,
-  ScrollView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import React, { useState } from "react";
+import { KeyboardAvoidingView, Platform, SafeAreaView, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-
 import { useAuth } from "../context/AuthContext";
 import { authService, formatAuthError } from "../services/authService";
-import { styles } from "../style/UIstyles";
+import { Card } from "../components/ui/Card";
+import { TextField } from "../components/ui/TextField";
+import { Button } from "../components/ui/Button";
+import { Banner } from "../components/ui/Banner";
+import { colors } from "../theme/colors";
+import { spacing } from "../theme/spacing";
+import { typography } from "../theme/typography";
 
 export default function Signup() {
   const router = useRouter();
-  const {
-    isAuthenticated,
-    isReady,
-    storageError,
-  } = useAuth();
-
+  const { isReady, storageError } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (isReady && isAuthenticated && !isSubmitting) {
-      router.replace("/");
-    }
-  }, [isAuthenticated, isReady, isSubmitting, router]);
+  const passwordStrength = password.length >= 10 ? "Kuat" : password.length >= 6 ? "Cukup" : password ? "Lemah" : "";
 
   const handleSignup = async () => {
     if (isSubmitting) return;
-
     const normalizedEmail = email.trim().toLowerCase();
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    if (!normalizedEmail) {
-      setError("Email wajib diisi.");
-      return;
-    }
-
-    if (!emailPattern.test(normalizedEmail)) {
-      setError("Format email tidak valid.");
-      return;
-    }
-
-    if (password.length < 6) {
-      setError("Password minimal 6 karakter.");
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setError("Konfirmasi password tidak sama.");
-      return;
-    }
+    if (!normalizedEmail) return setError("Email wajib diisi.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) return setError("Format email tidak valid.");
+    if (password.length < 6) return setError("Password minimal 6 karakter.");
+    if (password !== confirmPassword) return setError("Konfirmasi password tidak sama.");
 
     setIsSubmitting(true);
     setError("");
-
+    setSuccess("");
     try {
       await authService.signUp(normalizedEmail, password);
-
       setPassword("");
       setConfirmPassword("");
-      router.replace("/login");
+      setSuccess("Akun berhasil dibuat. Silakan login untuk melanjutkan.");
     } catch (err) {
       setError(formatAuthError(err));
     } finally {
@@ -81,153 +49,41 @@ export default function Signup() {
   };
 
   return (
-    <SafeAreaView style={styles.loginContainer}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <StatusBar style="dark" />
-
-      <KeyboardAvoidingView
-        style={styles.loginKeyboardView}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={styles.signupScrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.loginCard}>
-            <View style={styles.loginBrandMark}>
-              <Text style={styles.loginBrandMarkText}>K</Text>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: spacing.screen }} keyboardShouldPersistTaps="handled">
+          <Card style={{ width: "100%", maxWidth: 440, alignSelf: "center", padding: spacing.xl }}>
+            <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: colors.primary800, alignItems: "center", justifyContent: "center", alignSelf: "center", marginBottom: spacing.base }}>
+              <Ionicons name="person-add-outline" size={28} color={colors.surface} />
             </View>
+            <Text style={[typography.title, { color: colors.textStrong, textAlign: "center" }]} maxFontSizeMultiplier={1.3}>Buat Akun</Text>
+            <Text style={[typography.body, { color: colors.textBody, textAlign: "center", marginTop: spacing.sm, marginBottom: spacing.lg }]}>Daftar untuk mulai menggunakan KampusCare</Text>
 
-            <Text style={styles.loginTitle}>Buat Akun</Text>
-            <Text style={styles.loginSubtitle}>
-              Daftar untuk mulai menggunakan KampusCare
-            </Text>
+            <TextField label="Email" placeholder="nama@email.com" value={email} onChangeText={(value) => { setEmail(value); setError(""); setSuccess(""); }} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress" editable={!isSubmitting} />
+            <TextField label="Password" placeholder="Minimal 6 karakter" value={password} onChangeText={(value) => { setPassword(value); setError(""); }} password autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" editable={!isSubmitting} />
+            {passwordStrength ? (
+              <Text style={[typography.caption, { color: passwordStrength === "Lemah" ? colors.errorText : passwordStrength === "Cukup" ? colors.warningText : colors.successText, marginTop: -spacing.sm, marginBottom: spacing.base }]}>
+                Kekuatannya: {passwordStrength}
+              </Text>
+            ) : null}
+            <TextField label="Konfirmasi Password" placeholder="Ulangi password" value={confirmPassword} onChangeText={(value) => { setConfirmPassword(value); setError(""); }} password autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" editable={!isSubmitting} onSubmitEditing={() => void handleSignup()} />
 
-            <View style={styles.loginForm}>
-              <View style={styles.loginFormGroup}>
-                <Text style={styles.loginLabel}>Email</Text>
+            {error ? <Banner variant="error" message={error} /> : null}
+            {storageError ? <Banner variant="error" message={storageError} /> : null}
+            {success ? <Banner variant="success" message={success} /> : null}
 
-                <TextInput
-                  style={styles.loginInput}
-                  placeholder="nama@email.com"
-                  placeholderTextColor="#94A3B8"
-                  value={email}
-                  onChangeText={(value) => {
-                    setEmail(value);
-                    if (error) setError("");
-                  }}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="email"
-                  textContentType="emailAddress"
-                  returnKeyType="next"
-                  editable={!isSubmitting}
-                />
-              </View>
+            {success ? (
+              <Button label="Kembali ke Login" onPress={() => router.replace("/login")} icon="log-in-outline" />
+            ) : (
+              <Button label="Daftar" onPress={() => void handleSignup()} disabled={!isReady || Boolean(storageError) || isSubmitting} loading={isSubmitting} />
+            )}
 
-              <View style={styles.loginFormGroup}>
-                <Text style={styles.loginLabel}>Password</Text>
-
-                <View style={styles.loginPasswordWrapper}>
-                  <TextInput
-                    style={styles.loginPasswordInput}
-                    placeholder="Minimal 6 karakter"
-                    placeholderTextColor="#94A3B8"
-                    value={password}
-                    onChangeText={(value) => {
-                      setPassword(value);
-                      if (error) setError("");
-                    }}
-                    secureTextEntry={!showPassword}
-                    autoCapitalize="none"
-                    autoComplete="new-password"
-                    textContentType="newPassword"
-                    returnKeyType="next"
-                    editable={!isSubmitting}
-                  />
-
-                  <TouchableOpacity
-                    style={styles.loginPasswordToggle}
-                    onPress={() => setShowPassword((visible) => !visible)}
-                    disabled={isSubmitting}
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      showPassword ? "Sembunyikan password" : "Tampilkan password"
-                    }
-                  >
-                    <Text style={styles.loginPasswordToggleText}>
-                      {showPassword ? "Sembunyikan" : "Tampilkan"}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              <View style={styles.loginFormGroup}>
-                <Text style={styles.loginLabel}>Konfirmasi Password</Text>
-
-                <TextInput
-                  style={styles.loginInput}
-                  placeholder="Ulangi password"
-                  placeholderTextColor="#94A3B8"
-                  value={confirmPassword}
-                  onChangeText={(value) => {
-                    setConfirmPassword(value);
-                    if (error) setError("");
-                  }}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  autoComplete="new-password"
-                  textContentType="newPassword"
-                  returnKeyType="done"
-                  onSubmitEditing={() => void handleSignup()}
-                  editable={!isSubmitting}
-                />
-              </View>
-
-              {error ? (
-                <View style={styles.loginErrorContainer}>
-                  <Text style={styles.loginErrorText}>{error}</Text>
-                </View>
-              ) : null}
-
-              {storageError ? (
-                <View style={styles.loginErrorContainer}>
-                  <Text style={styles.loginErrorText}>{storageError}</Text>
-                </View>
-              ) : null}
-
-              <TouchableOpacity
-                style={styles.loginButton}
-                onPress={() => void handleSignup()}
-                disabled={!isReady || Boolean(storageError) || isSubmitting}
-                accessibilityState={{
-                  disabled: !isReady || Boolean(storageError) || isSubmitting,
-                }}
-                activeOpacity={0.85}
-                accessibilityRole="button"
-                accessibilityLabel="Daftar"
-              >
-                {isSubmitting ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.loginButtonText}>Daftar</Text>
-                )}
-              </TouchableOpacity>
-
-              <View style={styles.loginSignupRow}>
-                <Text style={styles.loginSignupText}>Sudah punya akun?</Text>
-
-                <TouchableOpacity
-                  onPress={() => router.replace("/login")}
-                  disabled={isSubmitting}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.loginSignupLink}>Login</Text>
-                </TouchableOpacity>
-              </View>
+            <View style={{ flexDirection: "row", justifyContent: "center", alignItems: "center", gap: spacing.xs, marginTop: spacing.lg }}>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>Sudah punya akun?</Text>
+              <TouchableOpacity onPress={() => router.replace("/login")} accessibilityRole="button"><Text style={[typography.label, { color: colors.primary600 }]}>Masuk</Text></TouchableOpacity>
             </View>
-          </View>
+          </Card>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   SafeAreaView,
@@ -12,156 +13,563 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import * as DocumentPicker from "expo-document-picker";
+import * as ImagePicker from "expo-image-picker";
+import { File as ExpoFile } from "expo-file-system";
+import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { Ionicons } from "@expo/vector-icons";
 
-import { rooms } from "../data/rooms";
-import { reportService } from "../services/reportService";
+import { DAMAGE_TYPES } from "../data/damageTypes";
+import { useAuth } from "../context/AuthContext";
+import { useReportDraft } from "../context/ReportDraftContext";
+import { localReportService } from "../services/localReportService";
+import { compressPhoto } from "../services/photoService";
 import { styles as globalStyles } from "../style/UIstyles";
+import { colors } from "../theme/colors";
+
+const MAX_DOCUMENT_SIZE = 5 * 1024 * 1024;
+const ALLOWED_DOCUMENT_TYPES = [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+];
+const ALLOWED_EXTENSIONS = [".pdf", ".jpg", ".jpeg", ".png", ".doc", ".docx"];
+const MIME_TYPES_BY_EXTENSION: Record<string, string> = {
+  ".pdf": "application/pdf",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".doc": "application/msword",
+  ".docx":
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+};
+
+type FormField = "building" | "room" | "damageType" | "severity" | "description" | "photos";
+type FormErrors = Partial<Record<FormField, string>>;
+
+const formatFileSize = (size: number) =>
+  size >= 1024 * 1024
+    ? `${(size / (1024 * 1024)).toFixed(2)} MB`
+    : `${Math.max(1, Math.round(size / 1024))} KB`;
 
 export default function LaporanKerusakanScreen() {
   const router = useRouter();
-  const { roomId } = useLocalSearchParams<{ roomId?: string | string[] }>();
-  const selectedRoomId = typeof roomId === "string" ? roomId : undefined;
-  const selectedRoom = rooms.find((room) => room.id === selectedRoomId);
-
-  const [location, setLocation] = useState(
-    selectedRoom ? `${selectedRoom.name} (${selectedRoom.building})` : ""
-  );
-  const [description, setDescription] = useState("");
+  const { isAuthenticated, isReady, userId } = useAuth();
+  const { draft, updateDraft, clearDraft } = useReportDraft();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPickingDocument, setIsPickingDocument] = useState(false);
+  const [isPickingPhoto, setIsPickingPhoto] = useState(false);
+  const [errors, setErrors] = useState<FormErrors>({});
 
-  const handleBack = () => router.back();
+  useEffect(() => {
+    if (isReady && !isAuthenticated) {
+      router.replace("/login");
+    }
+  }, [isAuthenticated, isReady, router]);
+
+  const setFieldError = (field: FormField, message?: string) => {
+    setErrors((current) => ({ ...current, [field]: message }));
+  };
+
+  const handlePickPhoto = async () => {
+    if (isPickingPhoto || isSubmitting || draft.photoUris.length >= 3) return;
+    setIsPickingPhoto(true);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: false,
+        quality: 0.85,
+      });
+      if (result.canceled) return;
+
+      const asset = result.assets?.[0];
+      if (!asset?.uri) {
+        throw new Error("Foto tidak dapat diakses dari perangkat.");
+      }
+      const photoUri = await compressPhoto(asset.uri, asset.width, asset.height);
+      updateDraft({ photoUris: [...draft.photoUris, photoUri] });
+      setFieldError("photos");
+    } catch (error) {
+      Alert.alert(
+        "Gagal Memilih Foto",
+        error instanceof Error ? error.message : "Foto tidak dapat diakses."
+      );
+    } finally {
+      setIsPickingPhoto(false);
+    }
+  };
+
+  const handlePickDocument = async () => {
+    if (isPickingDocument || isSubmitting) return;
+    setIsPickingDocument(true);
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ALLOWED_DOCUMENT_TYPES,
+        copyToCacheDirectory: true,
+        multiple: false,
+      });
+
+      if (result.canceled) return;
+
+      const asset = result.assets[0];
+      const extension = `.${asset.name.split(".").pop()?.toLowerCase() ?? ""}`;
+      const mimeType = asset.mimeType?.toLowerCase() ?? "";
+      if (!ALLOWED_EXTENSIONS.includes(extension)) {
+        Alert.alert(
+          "Format Tidak Didukung",
+          "Pilih file PDF, JPG, PNG, DOC, atau DOCX."
+        );
+        return;
+      }
+
+      const reportedSize =
+        Platform.OS === "web" ? asset.file?.size ?? asset.size : asset.size;
+      const fileSize =
+        reportedSize && reportedSize > 0
+          ? reportedSize
+          : Platform.OS === "web"
+            ? undefined
+            : new ExpoFile(asset.uri).size;
+      if (!fileSize || fileSize <= 0) {
+        Alert.alert(
+          "Ukuran File Tidak Diketahui",
+          "File tidak dapat diperiksa. Silakan pilih file lain."
+        );
+        return;
+      }
+      if (fileSize > MAX_DOCUMENT_SIZE) {
+        Alert.alert("File Terlalu Besar", "Ukuran file maksimal 5 MB.");
+        return;
+      }
+
+      updateDraft({
+        document: {
+          uri: asset.uri,
+          name: asset.name,
+          mimeType:
+            mimeType === "application/octet-stream" || !mimeType
+              ? MIME_TYPES_BY_EXTENSION[extension]
+              : mimeType,
+          size: fileSize,
+        },
+      });
+    } catch (error) {
+      Alert.alert(
+        "Gagal Memilih Dokumen",
+        error instanceof Error ? error.message : "Dokumen tidak dapat dipilih."
+      );
+    } finally {
+      setIsPickingDocument(false);
+    }
+  };
+
+  const validate = () => {
+    const nextErrors: FormErrors = {};
+    if (draft.building.trim().length < 2) {
+      nextErrors.building = "Nama gedung minimal 2 karakter.";
+    }
+    if (draft.room.trim().length < 2) {
+      nextErrors.room = "Nama ruangan minimal 2 karakter.";
+    }
+    if (!draft.damageType) {
+      nextErrors.damageType = "Pilih jenis kerusakan.";
+    }
+    if (!draft.severity) {
+      nextErrors.severity = "Pilih tingkat keparahan.";
+    }
+    if (draft.description.trim().length < 10) {
+      nextErrors.description = "Deskripsi minimal 10 karakter.";
+    }
+    if (draft.photoUris.length === 0) {
+      nextErrors.photos = "Minimal satu foto diperlukan.";
+    } else if (draft.photoUris.length > 3) {
+      nextErrors.photos = "Maksimal 3 foto.";
+    }
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
 
   const handleSubmit = async () => {
-    if (isSubmitting) return;
-
-    const trimmedLocation = location.trim();
-    const trimmedDescription = description.trim();
-
-    if (!trimmedLocation) {
-      Alert.alert(
-        "Lokasi Belum Diisi",
-        "Silakan masukkan nama atau nomor ruangan yang mengalami kendala."
-      );
-      return;
-    }
-
-    if (!trimmedDescription) {
-      Alert.alert(
-        "Deskripsi Belum Diisi",
-        "Mohon jelaskan secara singkat kendala atau kerusakan fasilitas yang ditemukan."
-      );
+    if (isSubmitting || !validate()) return;
+    if (!userId) {
+      Alert.alert("Sesi Berakhir", "Silakan login kembali untuk menyimpan laporan.");
+      router.replace("/login");
       return;
     }
 
     setIsSubmitting(true);
     try {
-      await reportService.createReport({
-        location: trimmedLocation,
-        description: trimmedDescription,
+      await localReportService.saveReport({
+        building: draft.building.trim(),
+        room: draft.room.trim(),
+        damageType: draft.damageType,
+        severity: draft.severity,
+        description: draft.description.trim(),
+        photoUris: draft.photoUris,
+        document: draft.document,
+        userId,
       });
 
-      Alert.alert(
-        "Laporan Terkirim",
-        `Laporan untuk ${trimmedLocation} berhasil disimpan ke Supabase.`,
-        [
-          {
-            text: "Selesai",
-            onPress: () => {
-              router.replace("/");
-            },
-          },
-        ]
-      );
+      clearDraft();
+      router.replace({
+        pathname: "/riwayat-pelaporan",
+        params: { afterSubmit: "1" },
+      });
     } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Gagal mengirim laporan ke server.";
-      Alert.alert("Gagal Mengirim Laporan", message);
+      Alert.alert(
+        "Gagal Mengirim Laporan",
+        error instanceof Error ? error.message : "Laporan gagal disimpan."
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  if (!isReady || !isAuthenticated) {
+    return null;
+  }
+
   return (
     <SafeAreaView style={globalStyles.container}>
       <StatusBar style="dark" />
-
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
       >
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 40 }}
+          contentContainerStyle={{ paddingBottom: 24 }}
         >
           <View style={globalStyles.content}>
             <TouchableOpacity
               accessibilityRole="button"
-              onPress={handleBack}
-              style={screenStyles.backButton}
+              onPress={() => router.back()}
+              style={formStyles.backButton}
+              disabled={isSubmitting}
             >
-              <Text style={screenStyles.backButtonText}>‹ Batal</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", minHeight: 44, gap: 4 }}>
+                <Ionicons name="chevron-back" size={24} color={colors.primary800} />
+                <Text style={formStyles.backButtonText}>Kembali</Text>
+              </View>
             </TouchableOpacity>
 
             <View style={globalStyles.card}>
               <Text style={globalStyles.sectionTitle}>Lapor Kerusakan</Text>
               <Text style={globalStyles.sectionDescription}>
-                Sampaikan kendala fasilitas kampus untuk pemeliharaan rutin.
+                Lengkapi informasi dan sertakan minimal satu foto bukti.
               </Text>
 
               <View style={globalStyles.formGroup}>
-                <Text style={globalStyles.formLabel}>Lokasi / Ruangan *</Text>
+                <Text style={globalStyles.formLabel}>Nama Gedung *</Text>
                 <TextInput
                   style={globalStyles.formInput}
-                  placeholder="Contoh: Ruang 308 (GKB 2)"
-                  placeholderTextColor="#94A3B8"
-                  value={location}
-                  onChangeText={setLocation}
+                  placeholder="Contoh: GKB 2"
+                  placeholderTextColor={colors.textMuted}
+                  value={draft.building}
+                  onChangeText={(building) => {
+                    updateDraft({ building });
+                    setFieldError("building");
+                  }}
                   editable={!isSubmitting}
+                  maxLength={100}
                 />
+                {errors.building ? <FieldError message={errors.building} /> : null}
+              </View>
+
+              <View style={globalStyles.formGroup}>
+                <Text style={globalStyles.formLabel}>Ruangan *</Text>
+                <TextInput
+                  style={globalStyles.formInput}
+                  placeholder="Contoh: Ruang 308"
+                  placeholderTextColor={colors.textMuted}
+                  value={draft.room}
+                  onChangeText={(room) => {
+                    updateDraft({ room });
+                    setFieldError("room");
+                  }}
+                  editable={!isSubmitting}
+                  maxLength={100}
+                />
+                {errors.room ? <FieldError message={errors.room} /> : null}
+              </View>
+
+              <View style={globalStyles.formGroup}>
+                <Text style={globalStyles.formLabel}>Jenis Kerusakan *</Text>
+                <View style={formStyles.options}>
+                  {DAMAGE_TYPES.map((damageType) => (
+                    <OptionButton
+                      key={damageType}
+                      label={damageType}
+                      selected={draft.damageType === damageType}
+                      disabled={isSubmitting}
+                      onPress={() => {
+                        updateDraft({ damageType });
+                        setFieldError("damageType");
+                      }}
+                    />
+                  ))}
+                </View>
+                {errors.damageType ? (
+                  <FieldError message={errors.damageType} />
+                ) : null}
+              </View>
+
+              <View style={globalStyles.formGroup}>
+                <Text style={globalStyles.formLabel}>Tingkat Keparahan *</Text>
+                <View style={formStyles.options}>
+                  {(["ringan", "sedang", "berat"] as const).map((severity) => (
+                    <OptionButton
+                      key={severity}
+                      label={severity[0].toUpperCase() + severity.slice(1)}
+                      selected={draft.severity === severity}
+                      disabled={isSubmitting}
+                      onPress={() => {
+                        updateDraft({ severity });
+                        setFieldError("severity");
+                      }}
+                    />
+                  ))}
+                </View>
+                {errors.severity ? (
+                  <FieldError message={errors.severity} />
+                ) : null}
               </View>
 
               <View style={globalStyles.formGroup}>
                 <Text style={globalStyles.formLabel}>Deskripsi Kendala *</Text>
                 <TextInput
                   style={globalStyles.formTextArea}
-                  placeholder="Jelaskan kendala fasilitas yang ditemukan..."
-                  placeholderTextColor="#94A3B8"
+                  placeholder="Jelaskan kerusakan yang ditemukan (minimal 10 karakter)..."
+                  placeholderTextColor={colors.textMuted}
                   multiline
                   numberOfLines={4}
-                  value={description}
-                  onChangeText={setDescription}
+                  value={draft.description}
+                  onChangeText={(description) => {
+                    updateDraft({ description });
+                    setFieldError("description");
+                  }}
                   editable={!isSubmitting}
+                  maxLength={2000}
                 />
+                {errors.description ? (
+                  <FieldError message={errors.description} />
+                ) : null}
               </View>
 
-              <TouchableOpacity
-                style={globalStyles.submitButton}
-                activeOpacity={0.85}
-                onPress={() => void handleSubmit()}
-                disabled={isSubmitting}
-                accessibilityState={{ disabled: isSubmitting }}
-              >
-                {isSubmitting ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <Text style={globalStyles.submitButtonText}>
-                    Kirim Laporan
+              <View style={globalStyles.formGroup}>
+                <Text style={globalStyles.formLabel}>
+                  Foto Kerusakan * ({draft.photoUris.length}/3)
+                </Text>
+                <Text style={globalStyles.sectionDescription}>
+                  Pilih foto dari galeri sistem atau ambil dengan kamera. Maksimal 3 foto.
+                </Text>
+                {draft.photoUris.length > 0 ? (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={formStyles.photoList}
+                  >
+                    {draft.photoUris.map((uri, index) => (
+                      <View key={`${uri}-${index}`} style={formStyles.photoItem}>
+                        <Image
+                          source={{ uri }}
+                          style={formStyles.thumbnail}
+                          accessibilityLabel={`Foto kerusakan ${index + 1}`}
+                        />
+                        <TouchableOpacity
+                          style={formStyles.removePhoto}
+                          onPress={() => {
+                            updateDraft({
+                              photoUris: draft.photoUris.filter(
+                                (_, itemIndex) => itemIndex !== index
+                              ),
+                            });
+                            setFieldError("photos");
+                          }}
+                          disabled={isSubmitting}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Hapus foto ${index + 1}`}
+                        >
+                          <Text style={formStyles.removePhotoText}>Hapus</Text>
+                        </TouchableOpacity>
+                      </View>
+                    ))}
+                  </ScrollView>
+                ) : null}
+                {draft.photoUris.length < 3 ? (
+                  <View style={formStyles.photoActions}>
+                    <TouchableOpacity
+                      style={[
+                        formStyles.outlineButton,
+                        isPickingPhoto && formStyles.disabledButton,
+                      ]}
+                      onPress={() => void handlePickPhoto()}
+                      disabled={isPickingPhoto || isPickingDocument || isSubmitting}
+                      accessibilityRole="button"
+                      accessibilityState={{
+                        disabled: isPickingPhoto || isPickingDocument || isSubmitting,
+                      }}
+                    >
+                      <Text style={formStyles.outlineButtonText}>
+                        {isPickingPhoto ? "Memilih Foto..." : "Pilih Foto dari Galeri"}
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[
+                        formStyles.outlineButton,
+                        (isPickingPhoto || isPickingDocument || isSubmitting) &&
+                          formStyles.disabledButton,
+                      ]}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/(tabs)/kamera",
+                          params: { source: "form" },
+                        })
+                      }
+                      disabled={isPickingPhoto || isPickingDocument || isSubmitting}
+                      accessibilityRole="button"
+                      accessibilityState={{
+                        disabled: isPickingPhoto || isPickingDocument || isSubmitting,
+                      }}
+                    >
+                      <Text style={formStyles.outlineButtonText}>
+                        Ambil Foto dengan Kamera
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : null}
+                {errors.photos ? <FieldError message={errors.photos} /> : null}
+              </View>
+
+              <View style={globalStyles.formGroup}>
+                <Text style={globalStyles.formLabel}>
+                  Dokumen Pendukung (opsional)
+                </Text>
+                {draft.document ? (
+                  <View style={formStyles.documentCard}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={formStyles.documentName} numberOfLines={2}>
+                        {draft.document.name}
+                      </Text>
+                      <Text style={formStyles.documentSize}>
+                        {formatFileSize(draft.document.size)}
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => updateDraft({ document: null })}
+                      disabled={isSubmitting}
+                      accessibilityRole="button"
+                      accessibilityLabel="Hapus dokumen"
+                    >
+                      <Text style={formStyles.removeDocument}>Hapus</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : null}
+                <TouchableOpacity
+                  style={formStyles.outlineButton}
+                  onPress={() => void handlePickDocument()}
+                  disabled={isPickingDocument || isSubmitting}
+                  accessibilityRole="button"
+                  accessibilityState={{
+                    disabled: isPickingDocument || isSubmitting,
+                  }}
+                >
+                  <Text style={formStyles.outlineButtonText}>
+                    {isPickingDocument
+                      ? "Memilih Dokumen..."
+                      : draft.document
+                        ? "Ganti Dokumen"
+                        : "Pilih Dokumen"}
                   </Text>
-                )}
-              </TouchableOpacity>
+                </TouchableOpacity>
+                <Text style={formStyles.helperText}>
+                  PDF, JPG, PNG, DOC, atau DOCX. Maksimal 5 MB. Akses hanya ke file yang dipilih.
+                </Text>
+              </View>
+
             </View>
           </View>
         </ScrollView>
+        <View style={formStyles.submitFooter}>
+          <TouchableOpacity
+            style={[
+              globalStyles.submitButton,
+              (isSubmitting || isPickingDocument || isPickingPhoto) &&
+                formStyles.disabledButton,
+            ]}
+            activeOpacity={0.85}
+            onPress={() => void handleSubmit()}
+            disabled={isSubmitting || isPickingDocument || isPickingPhoto}
+            accessibilityRole="button"
+            accessibilityState={{
+              disabled: isSubmitting || isPickingDocument || isPickingPhoto,
+            }}
+          >
+            {isSubmitting ? (
+              <View style={formStyles.submitting}>
+                <ActivityIndicator color={colors.surface} />
+                <Text style={globalStyles.submitButtonText}>
+                  Menyimpan laporan...
+                </Text>
+              </View>
+            ) : (
+              <Text style={globalStyles.submitButtonText}>Simpan Laporan</Text>
+            )}
+          </TouchableOpacity>
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
-const screenStyles = StyleSheet.create({
+function FieldError({ message }: { message: string }) {
+  return (
+    <Text accessibilityRole="alert" style={formStyles.fieldError}>
+      {message}
+    </Text>
+  );
+}
+
+function OptionButton({
+  label,
+  selected,
+  disabled,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <TouchableOpacity
+      style={[
+        formStyles.option,
+        selected && formStyles.selectedOption,
+        disabled && formStyles.disabledButton,
+      ]}
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected, disabled }}
+    >
+      <Text
+        style={[
+          formStyles.optionText,
+          selected && formStyles.selectedOptionText,
+        ]}
+      >
+        {label}
+      </Text>
+    </TouchableOpacity>
+  );
+}
+
+const formStyles = StyleSheet.create({
   backButton: {
     alignSelf: "flex-start",
     paddingVertical: 8,
@@ -169,8 +577,121 @@ const screenStyles = StyleSheet.create({
     marginBottom: 10,
   },
   backButtonText: {
-    color: "#7F1D1D",
-    fontSize: 15,
-    fontWeight: "700",
+    color: colors.primary800,
+  },
+  options: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  option: {
+    minHeight: 44,
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    backgroundColor: colors.surface,
+  },
+  selectedOption: {
+    borderColor: colors.primary800,
+    backgroundColor: colors.errorSurface,
+  },
+  optionText: {
+    color: colors.textBody,
+    fontWeight: "600",
+  },
+  selectedOptionText: {
+    color: colors.primary800,
+  },
+  fieldError: {
+    color: colors.errorText,
+    marginTop: 6,
+  },
+  outlineButton: {
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.primary800,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginTop: 8,
+    backgroundColor: colors.surface,
+  },
+  outlineButtonText: {
+    color: colors.primary800,
+  },
+  disabledButton: {
+    opacity: 0.55,
+  },
+  photoList: {
+    gap: 12,
+    paddingVertical: 8,
+  },
+  photoActions: {
+    gap: 8,
+  },
+  photoItem: {
+    alignItems: "center",
+    gap: 6,
+  },
+  thumbnail: {
+    width: 112,
+    height: 112,
+    borderRadius: 12,
+    backgroundColor: colors.border,
+  },
+  removePhoto: {
+    minHeight: 40,
+    justifyContent: "center",
+    paddingHorizontal: 12,
+  },
+  removePhotoText: {
+    color: colors.errorText,
+  },
+  documentCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 12,
+    borderRadius: 10,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  documentName: {
+    color: colors.textStrong,
+  },
+  documentSize: {
+    color: colors.textMuted,
+    marginTop: 4,
+  },
+  removeDocument: {
+    color: colors.errorText,
+    minHeight: 44,
+    textAlignVertical: "center",
+  },
+  helperText: {
+    color: colors.textMuted,
+    marginTop: 6,
+  },
+  submitFooter: {
+    width: "100%",
+    maxWidth: 1080,
+    alignSelf: "center",
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  submitting: {
+    flexDirection: "row",
+    gap: 10,
+    alignItems: "center",
   },
 });

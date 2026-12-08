@@ -1,0 +1,148 @@
+import React, { useCallback, useMemo, useState } from "react";
+import {
+  RefreshControl,
+  SafeAreaView,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect, useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useAuth } from "../context/AuthContext";
+import { Banner } from "../components/ui/Banner";
+import { EmptyState } from "../components/ui/EmptyState";
+import { ReportProgress } from "../components/ui/ReportProgress";
+import { ReportStatusBadge } from "../components/ui/ReportStatusBadge";
+import { Skeleton } from "../components/ui/Skeleton";
+import { colors } from "../theme/colors";
+import { spacing } from "../theme/spacing";
+import { typography } from "../theme/typography";
+import type { FacilityReportRow } from "../services/reportService";
+import { localReportService } from "../services/localReportService";
+
+const isActiveReport = (report: FacilityReportRow) =>
+  ["dikirim", "diterima", "diproses"].includes(report.status ?? "dikirim");
+
+export default function LacakPelaporanScreen() {
+  const router = useRouter();
+  const { userId, isReady, isAuthenticated } = useAuth();
+  const [reports, setReports] = useState<FacilityReportRow[]>([]);
+  const [search, setSearch] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [error, setError] = useState("");
+
+  const loadReports = useCallback(async (active?: () => boolean) => {
+    if (!userId) {
+      setError("Sesi akun tidak tersedia. Silakan masuk kembali.");
+      setIsLoading(false);
+      return;
+    }
+    try {
+      const { reports: data } = await localReportService.getUserReportHistory(userId);
+      if (!active || active()) {
+        setReports(data.filter(isActiveReport));
+        setError("");
+      }
+    } catch (loadError) {
+      if (!active || active()) {
+        setError(loadError instanceof Error ? loadError.message : "Riwayat lokal gagal dimuat.");
+      }
+    } finally {
+      if (!active || active()) setIsLoading(false);
+    }
+  }, [userId]);
+
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    void loadReports(() => active);
+    return () => { active = false; };
+  }, [loadReports]));
+
+  const refresh = async () => {
+    setIsRefreshing(true);
+    await loadReports();
+    setIsRefreshing(false);
+  };
+
+  const visibleReports = useMemo(() => {
+    const query = search.trim().toUpperCase();
+    return reports.filter((report) =>
+      !query || (report.ticket_code ?? "").toUpperCase().includes(query)
+    );
+  }, [reports, search]);
+
+  if (!isReady || !isAuthenticated) return null;
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+      <StatusBar style="dark" />
+      <ScrollView
+        contentContainerStyle={{ padding: spacing.screen, gap: spacing.md }}
+        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={() => void refresh()} tintColor={colors.primary600} />}
+      >
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+          <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Kembali" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name="chevron-back" size={24} color={colors.textStrong} />
+          </TouchableOpacity>
+          <Text style={[typography.title, { color: colors.textStrong }]}>Lacak Pelaporan</Text>
+        </View>
+        <Text style={[typography.body, { color: colors.textBody }]}>
+          Cari dengan kode tiket. Tahapan yang belum tercapai akan ditandai Belum.
+        </Text>
+
+        <View style={{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, borderRadius: spacing.radiusControl, backgroundColor: colors.fieldSurface, borderWidth: 1.5, borderColor: search ? colors.primary600 : "transparent" }}>
+          <Ionicons name="search-outline" size={20} color={colors.textMuted} />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Contoh: KC-8F3A21"
+            placeholderTextColor={colors.textMuted}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            accessibilityLabel="Cari berdasarkan kode laporan"
+            style={[typography.body, { flex: 1, color: colors.textStrong }]}
+            maxFontSizeMultiplier={1.3}
+          />
+          {search ? (
+            <TouchableOpacity onPress={() => setSearch("")} accessibilityRole="button" accessibilityLabel="Hapus pencarian" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+              <Ionicons name="close-circle" size={20} color={colors.textMuted} />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+
+        {error ? <Banner variant="error" message={error} /> : null}
+        {isLoading ? <Skeleton /> : null}
+        {!isLoading && !error && reports.length === 0 ? (
+          <EmptyState title="Tidak ada laporan aktif" description="Laporan yang masih menunggu atau sedang ditangani akan muncul di sini." actionLabel="Buka Riwayat" onAction={() => router.push("/riwayat-pelaporan")} />
+        ) : null}
+        {!isLoading && !error && reports.length > 0 && visibleReports.length === 0 ? (
+          <EmptyState title="Kode tidak ditemukan" description="Periksa kembali kode laporan, lalu coba lagi." />
+        ) : null}
+        {!isLoading ? visibleReports.map((report) => (
+          <TouchableOpacity
+            key={report.id}
+            accessibilityRole="button"
+            accessibilityLabel={`Lacak laporan ${report.ticket_code ?? ""}`}
+            onPress={() => router.push({ pathname: "/detail-laporan", params: { id: report.id } })}
+            style={{ padding: spacing.base, gap: spacing.md, borderRadius: spacing.radiusPanel, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md }}>
+              <View style={{ flex: 1, gap: spacing.xs }}>
+                <Text style={[typography.label, { color: colors.textStrong }]}>{report.ticket_code ?? "Kode belum tersedia"}</Text>
+                <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>
+                  {report.room || report.location}{report.building ? ` · ${report.building}` : ""}
+                </Text>
+              </View>
+              <ReportStatusBadge status={report.status ?? "dikirim"} />
+            </View>
+            <ReportProgress status={report.status ?? "dikirim"} />
+          </TouchableOpacity>
+        )) : null}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

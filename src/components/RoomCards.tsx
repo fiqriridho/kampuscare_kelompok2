@@ -1,7 +1,9 @@
 import React from "react";
 import { Platform, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 
-import { rooms, RoomStatus } from "../data/rooms";
+import { rooms, type Room, type RoomStatus } from "../data/rooms";
+import { colors } from "../theme/colors";
 
 const STATUS_CONFIG: Record<
   RoomStatus,
@@ -10,20 +12,20 @@ const STATUS_CONFIG: Record<
     background: string;
     text: string;
     border: string;
-    dot: string;
   }
 > = {
-  empty: { label: "Kosong", background: "#F0FDF4", text: "#166534", border: "#BBF7D0", dot: "•" },
-  occupied: { label: "Terpakai", background: "#FFF1F2", text: "#9F1239", border: "#FECDD3", dot: "•" },
-  upcoming: { label: "Akan Datang", background: "#FFFBEB", text: "#92400E", border: "#FDE68A", dot: "•" },
-  maintenance: { label: "Perbaikan", background: "#F8FAFC", text: "#475569", border: "#E2E8F0", dot: "•" },
+  empty: { label: "Kosong", background: colors.successSurface, text: colors.successText, border: colors.successBorder },
+  occupied: { label: "Terpakai", background: colors.errorSurface, text: colors.errorText, border: colors.errorBorder },
+  upcoming: { label: "Akan Datang", background: colors.warningSurface, text: colors.warningText, border: colors.warningBorder },
+  maintenance: { label: "Perbaikan", background: colors.background, text: colors.textBody, border: colors.border },
 };
 
 interface RoomCardsProps {
   onSelectRoom: (roomId: string) => void;
+  items?: Room[];
 }
 
-export const RoomCards = ({ onSelectRoom }: RoomCardsProps) => {
+export const RoomCards = ({ onSelectRoom, items = rooms }: RoomCardsProps) => {
   return (
     <ScrollView
       horizontal
@@ -34,28 +36,26 @@ export const RoomCards = ({ onSelectRoom }: RoomCardsProps) => {
         paddingHorizontal: 2,
       }}
     >
-      {rooms.map((room) => {
+      {items.map((room) => {
         const status = STATUS_CONFIG[room.status];
-        const isClickable = room.id === "R308" || room.name === "Ruang 308";
 
         return (
           <TouchableOpacity
             key={room.id}
-            disabled={!isClickable}
-            activeOpacity={isClickable ? 0.8 : 1}
-            accessibilityRole={isClickable ? "button" : undefined}
-            accessibilityLabel={isClickable ? `Lihat detail ${room.name}` : undefined}
-            onPress={isClickable ? () => onSelectRoom(room.id) : undefined}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={`Lihat detail ${room.name}`}
+            onPress={() => onSelectRoom(room.id)}
             style={{
               width: 280,
-              backgroundColor: "#FFFFFF",
+              backgroundColor: colors.surface,
               borderRadius: 16,
               padding: 18,
               borderWidth: 1.5,
-              borderColor: "#E2E8F0",
+              borderColor: colors.border,
               ...Platform.select({
                 ios: {
-                  shadowColor: "#0F172A",
+                  shadowColor: colors.textStrong,
                   shadowOffset: { width: 0, height: 2 },
                   shadowOpacity: 0.04,
                   shadowRadius: 6,
@@ -82,22 +82,18 @@ export const RoomCards = ({ onSelectRoom }: RoomCardsProps) => {
                     width: 36,
                     height: 36,
                     borderRadius: 10,
-                    backgroundColor: "#F8FAFC",
+                    backgroundColor: colors.background,
                     borderWidth: 1,
-                    borderColor: "#E2E8F0",
+                    borderColor: colors.border,
                     alignItems: "center",
                     justifyContent: "center",
                   }}
                 >
-                  <Text style={{ fontSize: 11, fontWeight: "800", color: "#475569" }}>
-                    RK
-                  </Text>
+                  <Ionicons name="business-outline" size={20} color={colors.textBody} />
                 </View>
                 <Text
                   style={{
-                    fontSize: 17,
-                    fontWeight: "800",
-                    color: "#0F172A",
+                    color: colors.textStrong,
                     letterSpacing: -0.3,
                     flexShrink: 1,
                   }}
@@ -120,11 +116,9 @@ export const RoomCards = ({ onSelectRoom }: RoomCardsProps) => {
                 <Text
                   style={{
                     color: status.text,
-                    fontSize: 11.5,
-                    fontWeight: "700",
                   }}
                 >
-                  {status.dot} {status.label}
+                  {status.label}
                 </Text>
               </View>
             </View>
@@ -136,29 +130,27 @@ export const RoomCards = ({ onSelectRoom }: RoomCardsProps) => {
                 gap: 8,
                 paddingTop: 10,
                 borderTopWidth: 1,
-                borderTopColor: "#F1F5F9",
+                borderTopColor: colors.border,
               }}
             >
               <View
                 style={{
                   flex: 1,
                   minWidth: 0,
-                  backgroundColor: "#F8FAFC",
+                  backgroundColor: colors.background,
                   paddingVertical: 8,
                   paddingHorizontal: 10,
                   borderRadius: 10,
                   borderWidth: 1,
-                  borderColor: "#E2E8F0",
+                  borderColor: colors.border,
                 }}
               >
-                <Text style={{ fontSize: 11, color: "#64748B", fontWeight: "600" }}>
+                <Text style={{ color: colors.textMuted, fontWeight: "600" }}>
                   Gedung
                 </Text>
                 <Text
                   style={{
-                    fontSize: 13,
-                    fontWeight: "700",
-                    color: "#1E293B",
+                    color: colors.textBody,
                     marginTop: 2,
                   }}
                   numberOfLines={1}
@@ -171,22 +163,20 @@ export const RoomCards = ({ onSelectRoom }: RoomCardsProps) => {
                 style={{
                   flex: 1,
                   minWidth: 0,
-                  backgroundColor: "#F8FAFC",
+                  backgroundColor: colors.background,
                   paddingVertical: 8,
                   paddingHorizontal: 10,
                   borderRadius: 10,
                   borderWidth: 1,
-                  borderColor: "#E2E8F0",
+                  borderColor: colors.border,
                 }}
               >
-                <Text style={{ fontSize: 11, color: "#64748B", fontWeight: "600" }}>
+                <Text style={{ color: colors.textMuted, fontWeight: "600" }}>
                   Kapasitas
                 </Text>
                 <Text
                   style={{
-                    fontSize: 13,
-                    fontWeight: "700",
-                    color: "#1E293B",
+                    color: colors.textBody,
                     marginTop: 2,
                   }}
                   numberOfLines={1}

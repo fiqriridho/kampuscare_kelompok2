@@ -10,30 +10,36 @@ import {
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { Ionicons } from "@expo/vector-icons";
 
 import { RoomStatus, rooms } from "../data/rooms";
+import { useReportDraft } from "../context/ReportDraftContext";
 import { styles as globalStyles } from "../style/UIstyles";
+import { colors } from "../theme/colors";
+import { spacing } from "../theme/spacing";
 
 const STATUS_DETAILS: Record<
   RoomStatus,
-  { label: string; icon: string; color: string }
+  { label: string; icon: React.ComponentProps<typeof Ionicons>["name"]; color: string }
 > = {
-  empty: { label: "Kosong", icon: "•", color: "#166534" },
-  occupied: { label: "Terpakai", icon: "•", color: "#9F1239" },
-  upcoming: { label: "Akan Datang", icon: "•", color: "#92400E" },
-  maintenance: { label: "Perbaikan", icon: "•", color: "#475569" },
+  empty: { label: "Kosong", icon: "checkmark-circle" as const, color: colors.successText },
+  occupied: { label: "Terpakai", icon: "people" as const, color: colors.errorText },
+  upcoming: { label: "Akan Datang", icon: "time" as const, color: colors.warningText },
+  maintenance: { label: "Perbaikan", icon: "construct" as const, color: colors.textBody },
 };
 
 export default function DetailRuanganScreen() {
   const router = useRouter();
+  const { setRoomFromSelection } = useReportDraft();
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
   const roomId = typeof id === "string" ? id : undefined;
   const room = rooms.find((item) => item.id === roomId);
 
   const handleBack = () => router.back();
-  const handleGoHome = () => router.replace("/");
+  const handleGoHome = () => router.replace("/(tabs)/dashboard");
   const handleReport = () => {
     if (room) {
+      setRoomFromSelection(room.building, room.name);
       router.push({
         pathname: "/laporan-kerusakan",
         params: { roomId: room.id },
@@ -71,7 +77,10 @@ export default function DetailRuanganScreen() {
                 onPress={handleBack}
                 style={detailStyles.backButton}
               >
-                <Text style={detailStyles.backButtonText}>‹ Kembali</Text>
+                <View style={{ flexDirection: "row", alignItems: "center", minHeight: 44, gap: spacing.xs }}>
+                  <Ionicons name="chevron-back" size={24} color={colors.primary800} />
+                  <Text style={detailStyles.backButtonText}>Kembali</Text>
+                </View>
               </TouchableOpacity>
 
           {/* Room Hero Banner */}
@@ -81,15 +90,12 @@ export default function DetailRuanganScreen() {
                 <Text style={detailStyles.heroTagText}>Ruang Kelas</Text>
               </View>
               <View style={detailStyles.statusBadge}>
-                <Text
-                  style={[
-                    detailStyles.statusBadgeText,
-                    { color: STATUS_DETAILS[room.status].color },
-                  ]}
-                >
-                  {STATUS_DETAILS[room.status].icon}{" "}
-                  {STATUS_DETAILS[room.status].label}
-                </Text>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
+                  <Ionicons name={STATUS_DETAILS[room.status].icon} size={16} color={STATUS_DETAILS[room.status].color} />
+                  <Text style={[detailStyles.statusBadgeText, { color: STATUS_DETAILS[room.status].color }]}>
+                    {STATUS_DETAILS[room.status].label}
+                  </Text>
+                </View>
               </View>
             </View>
 
@@ -126,8 +132,8 @@ export default function DetailRuanganScreen() {
 
             <View style={globalStyles.infoRow}>
               <Text style={detailStyles.facilityItem}>Proyektor LCD</Text>
-              <View style={[globalStyles.badge, { backgroundColor: "#F0FDF4" }]}>
-                <Text style={[globalStyles.badgeText, { color: "#166534" }]}>
+              <View style={[globalStyles.badge, { backgroundColor: colors.successSurface }]}>
+                <Text style={[globalStyles.badgeText, { color: colors.successText }]}>
                   Berfungsi
                 </Text>
               </View>
@@ -135,8 +141,8 @@ export default function DetailRuanganScreen() {
 
             <View style={globalStyles.infoRow}>
               <Text style={detailStyles.facilityItem}>AC Pendingin (2 Unit)</Text>
-              <View style={[globalStyles.badge, { backgroundColor: "#F0FDF4" }]}>
-                <Text style={[globalStyles.badgeText, { color: "#166534" }]}>
+              <View style={[globalStyles.badge, { backgroundColor: colors.successSurface }]}>
+                <Text style={[globalStyles.badgeText, { color: colors.successText }]}>
                   Dingin
                 </Text>
               </View>
@@ -144,8 +150,8 @@ export default function DetailRuanganScreen() {
 
             <View style={globalStyles.infoRow}>
               <Text style={detailStyles.facilityItem}>Penerangan Ruangan</Text>
-              <View style={[globalStyles.badge, { backgroundColor: "#F0FDF4" }]}>
-                <Text style={[globalStyles.badgeText, { color: "#166534" }]}>
+              <View style={[globalStyles.badge, { backgroundColor: colors.successSurface }]}>
+                <Text style={[globalStyles.badgeText, { color: colors.successText }]}>
                   Normal
                 </Text>
               </View>
@@ -153,8 +159,8 @@ export default function DetailRuanganScreen() {
 
             <View style={globalStyles.infoRow}>
               <Text style={detailStyles.facilityItem}>Papan Tulis & Spidol</Text>
-              <View style={[globalStyles.badge, { backgroundColor: "#F0FDF4" }]}>
-                <Text style={[globalStyles.badgeText, { color: "#166534" }]}>
+              <View style={[globalStyles.badge, { backgroundColor: colors.successSurface }]}>
+                <Text style={[globalStyles.badgeText, { color: colors.successText }]}>
                   Lengkap
                 </Text>
               </View>
@@ -162,8 +168,8 @@ export default function DetailRuanganScreen() {
 
             <View style={[globalStyles.infoRow, { borderBottomWidth: 0 }]}>
               <Text style={detailStyles.facilityItem}>Terminal Listrik</Text>
-              <View style={[globalStyles.badge, { backgroundColor: "#F0FDF4" }]}>
-                <Text style={[globalStyles.badgeText, { color: "#166534" }]}>
+              <View style={[globalStyles.badge, { backgroundColor: colors.successSurface }]}>
+                <Text style={[globalStyles.badgeText, { color: colors.successText }]}>
                   Aman
                 </Text>
               </View>
@@ -190,15 +196,15 @@ export default function DetailRuanganScreen() {
 
 const detailStyles = StyleSheet.create({
   heroBanner: {
-    backgroundColor: "#7F1D1D",
+    backgroundColor: colors.primary800,
     borderRadius: 20,
     padding: 22,
     marginBottom: 18,
     borderWidth: 1,
-    borderColor: "#991B1B",
+    borderColor: colors.primary700,
     ...Platform.select({
       ios: {
-        shadowColor: "#450A0A",
+        shadowColor: colors.primary900,
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.2,
         shadowRadius: 10,
@@ -224,32 +230,25 @@ const detailStyles = StyleSheet.create({
     borderColor: "rgba(255, 255, 255, 0.2)",
   },
   heroTagText: {
-    color: "#FFFFFF",
-    fontSize: 11.5,
-    fontWeight: "700",
+    color: colors.surface,
     textTransform: "uppercase",
   },
   statusBadge: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 20,
   },
   statusBadgeText: {
-    color: "#166534",
-    fontSize: 12,
-    fontWeight: "800",
+    color: colors.successText,
   },
   roomTitle: {
-    fontSize: 28,
-    fontWeight: "900",
-    color: "#FFFFFF",
+    color: colors.surface,
     letterSpacing: -0.5,
     marginBottom: 4,
   },
   roomSubtitle: {
-    fontSize: 13.5,
-    color: "#FECDD3",
+    color: colors.primary100,
     fontWeight: "500",
   },
 
@@ -260,16 +259,16 @@ const detailStyles = StyleSheet.create({
   },
   statCard: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderRadius: 16,
     paddingVertical: 14,
     paddingHorizontal: 10,
     alignItems: "center",
     borderWidth: 1.5,
-    borderColor: "#E2E8F0",
+    borderColor: colors.border,
     ...Platform.select({
       ios: {
-        shadowColor: "#0F172A",
+        shadowColor: colors.textStrong,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.04,
         shadowRadius: 6,
@@ -281,22 +280,18 @@ const detailStyles = StyleSheet.create({
     }),
   },
   statValue: {
-    fontSize: 13.5,
-    fontWeight: "800",
-    color: "#0F172A",
+    color: colors.textStrong,
     textAlign: "center",
   },
   statLabel: {
-    fontSize: 11,
     fontWeight: "600",
-    color: "#64748B",
+    color: colors.textMuted,
     marginTop: 2,
   },
 
   facilityItem: {
-    fontSize: 14,
     fontWeight: "600",
-    color: "#1E293B",
+    color: colors.textBody,
   },
   backButton: {
     alignSelf: "flex-start",
@@ -305,8 +300,6 @@ const detailStyles = StyleSheet.create({
     marginBottom: 10,
   },
   backButtonText: {
-    color: "#7F1D1D",
-    fontSize: 15,
-    fontWeight: "700",
+    color: colors.primary800,
   },
 });

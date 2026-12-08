@@ -7,10 +7,12 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { locationService } from "../services/locationService";
 import { styles } from "../style/UIstyles";
 import type { Location } from "../types/location";
+import { colors } from "../theme/colors";
 
 interface RoomListProps {
   search?: string;
@@ -81,14 +83,14 @@ export const RoomList = ({ search, reloadSignal }: RoomListProps) => {
             paddingVertical: 12,
           }}
         >
-          <ActivityIndicator size="small" color="#7F1D1D" />
-          <Text style={{ color: "#64748B" }}>Memuat lokasi...</Text>
+          <ActivityIndicator size="small" color={colors.primary800} />
+          <Text style={{ color: colors.textMuted }}>Memuat lokasi...</Text>
         </View>
       )}
 
       {!loading && error && (
         <View style={{ width: "100%", paddingVertical: 12, gap: 8 }}>
-          <Text style={{ color: "#B91C1C", fontWeight: "600" }}>{error}</Text>
+          <Text style={{ color: colors.primary600, fontWeight: "600" }}>{error}</Text>
           <TouchableOpacity
             style={[
               styles.actionButton,
@@ -104,7 +106,7 @@ export const RoomList = ({ search, reloadSignal }: RoomListProps) => {
       )}
 
       {!loading && !error && displayedLocations.length === 0 && (
-        <Text style={{ color: "#64748B", paddingVertical: 12 }}>
+        <Text style={{ color: colors.textMuted, paddingVertical: 12 }}>
           Lokasi tidak ditemukan
         </Text>
       )}
@@ -127,14 +129,14 @@ export const RoomList = ({ search, reloadSignal }: RoomListProps) => {
             }
             style={{
               width: 280,
-              backgroundColor: "#FFFFFF",
+              backgroundColor: colors.surface,
               borderRadius: 16,
               padding: 18,
               borderWidth: 1.5,
-              borderColor: "#E2E8F0",
+              borderColor: colors.border,
               ...Platform.select({
                 ios: {
-                  shadowColor: "#0F172A",
+                  shadowColor: colors.textStrong,
                   shadowOffset: { width: 0, height: 2 },
                   shadowOpacity: 0.04,
                   shadowRadius: 6,
@@ -169,22 +171,18 @@ export const RoomList = ({ search, reloadSignal }: RoomListProps) => {
                     width: 36,
                     height: 36,
                     borderRadius: 10,
-                    backgroundColor: "#F8FAFC",
+                    backgroundColor: colors.background,
                     borderWidth: 1,
-                    borderColor: "#E2E8F0",
+                    borderColor: colors.border,
                     alignItems: "center",
                     justifyContent: "center",
                   }}
                 >
-                  <Text style={{ fontSize: 11, fontWeight: "800", color: "#475569" }}>
-                    LC
-                  </Text>
+                  <Ionicons name="location-outline" size={20} color={colors.textBody} />
                 </View>
                 <Text
                   style={{
-                    fontSize: 17,
-                    fontWeight: "800",
-                    color: "#0F172A",
+                    color: colors.textStrong,
                     letterSpacing: -0.3,
                     flexShrink: 1,
                   }}
@@ -196,19 +194,17 @@ export const RoomList = ({ search, reloadSignal }: RoomListProps) => {
 
               <View
                 style={{
-                  backgroundColor: "#F1F5F9",
+                  backgroundColor: colors.border,
                   paddingHorizontal: 10,
                   paddingVertical: 5,
                   borderRadius: 20,
                   borderWidth: 1,
-                  borderColor: "#E2E8F0",
+                  borderColor: colors.border,
                 }}
               >
                 <Text
                   style={{
-                    color: "#475569",
-                    fontSize: 11.5,
-                    fontWeight: "700",
+                    color: colors.textBody,
                   }}
                 >
                   NTHU
@@ -223,29 +219,27 @@ export const RoomList = ({ search, reloadSignal }: RoomListProps) => {
                 gap: 8,
                 paddingTop: 10,
                 borderTopWidth: 1,
-                borderTopColor: "#F1F5F9",
+                borderTopColor: colors.border,
               }}
             >
               <View
                 style={{
                   flex: 1,
                   minWidth: 0,
-                  backgroundColor: "#F8FAFC",
+                  backgroundColor: colors.background,
                   paddingVertical: 8,
                   paddingHorizontal: 10,
                   borderRadius: 10,
                   borderWidth: 1,
-                  borderColor: "#E2E8F0",
+                  borderColor: colors.border,
                 }}
               >
-                <Text style={{ fontSize: 11, color: "#64748B", fontWeight: "600" }}>
+                <Text style={{ color: colors.textMuted, fontWeight: "600" }}>
                   Latitude
                 </Text>
                 <Text
                   style={{
-                    fontSize: 13,
-                    fontWeight: "700",
-                    color: "#1E293B",
+                    color: colors.textBody,
                     marginTop: 2,
                   }}
                   numberOfLines={1}
@@ -258,22 +252,20 @@ export const RoomList = ({ search, reloadSignal }: RoomListProps) => {
                 style={{
                   flex: 1,
                   minWidth: 0,
-                  backgroundColor: "#F8FAFC",
+                  backgroundColor: colors.background,
                   paddingVertical: 8,
                   paddingHorizontal: 10,
                   borderRadius: 10,
                   borderWidth: 1,
-                  borderColor: "#E2E8F0",
+                  borderColor: colors.border,
                 }}
               >
-                <Text style={{ fontSize: 11, color: "#64748B", fontWeight: "600" }}>
+                <Text style={{ color: colors.textMuted, fontWeight: "600" }}>
                   Longitude
                 </Text>
                 <Text
                   style={{
-                    fontSize: 13,
-                    fontWeight: "700",
-                    color: "#1E293B",
+                    color: colors.textBody,
                     marginTop: 2,
                   }}
                   numberOfLines={1}

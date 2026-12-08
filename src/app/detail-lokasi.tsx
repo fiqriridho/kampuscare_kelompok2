@@ -8,9 +8,11 @@ import {
   View,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
+import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { styles as globalStyles } from "../style/UIstyles";
+import { colors } from "../theme/colors";
 
 export default function DetailLokasiScreen() {
   const router = useRouter();
@@ -35,7 +37,10 @@ export default function DetailLokasiScreen() {
             onPress={() => router.back()}
             style={detailStyles.backButton}
           >
-            <Text style={detailStyles.backButtonText}>‹ Kembali</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", minHeight: 44, gap: 4 }}>
+              <Ionicons name="chevron-back" size={24} color={colors.primary800} />
+              <Text style={detailStyles.backButtonText}>Kembali</Text>
+            </View>
           </TouchableOpacity>
 
           <View style={globalStyles.heroCard}>
@@ -71,7 +76,7 @@ export default function DetailLokasiScreen() {
           <TouchableOpacity
             style={globalStyles.submitButton}
             activeOpacity={0.85}
-            onPress={() => router.replace("/")}
+            onPress={() => router.replace("/(tabs)/dashboard")}
           >
             <Text style={globalStyles.submitButtonText}>Kembali ke Beranda</Text>
           </TouchableOpacity>
@@ -88,14 +93,12 @@ const detailStyles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 10,
     borderRadius: 10,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: colors.border,
   },
   backButtonText: {
-    color: "#7F1D1D",
-    fontSize: 14,
-    fontWeight: "700",
+    color: colors.primary800,
   },
   infoRow: {
     flexDirection: "row",
@@ -103,17 +106,14 @@ const detailStyles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
+    borderBottomColor: colors.border,
   },
   label: {
-    color: "#475569",
-    fontSize: 14,
+    color: colors.textBody,
     fontWeight: "600",
   },
   value: {
-    color: "#0F172A",
-    fontSize: 14,
-    fontWeight: "800",
+    color: colors.textStrong,
     textAlign: "right",
     flexShrink: 1,
     marginLeft: 16,
