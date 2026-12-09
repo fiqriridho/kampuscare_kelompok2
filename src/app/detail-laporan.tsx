@@ -1,6 +1,5 @@
 import React, { useCallback, useState } from "react";
 import {
-  Image,
   Linking,
   SafeAreaView,
   ScrollView,
@@ -8,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -148,7 +148,14 @@ export default function DetailLaporanScreen() {
             {details.photoUrls.length ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
                 {details.photoUrls.map((uri, index) => (
-                  <Image key={`${report.id}-photo-${index}`} source={{ uri }} style={{ width: 260, height: 200, borderRadius: spacing.radiusPanel, backgroundColor: colors.border }} accessibilityLabel={`Foto kerusakan ${index + 1}`} />
+                  <Image
+                    key={`${report.id}-photo-${index}`}
+                    source={{ uri }}
+                    style={{ width: 260, height: 200, borderRadius: spacing.radiusPanel, backgroundColor: colors.border }}
+                    contentFit="cover"
+                    cachePolicy="memory-disk"
+                    accessibilityLabel={`Foto kerusakan ${index + 1}`}
+                  />
                 ))}
               </ScrollView>
             ) : null}

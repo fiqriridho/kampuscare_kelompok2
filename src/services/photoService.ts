@@ -1,8 +1,28 @@
 import { Platform } from "react-native";
-import { File as ExpoFile } from "expo-file-system";
+import { Directory, File as ExpoFile, Paths } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 
 const MAX_PHOTO_SIZE = 1024 * 1024;
+const NATIVE_PHOTOS_ROOT = "KampusCare";
+const NATIVE_PHOTOS_SUBDIR = "photos";
+
+const saveToPermanentLocalDirectory = async (sourceUri: string): Promise<string> => {
+  if (Platform.OS === "web") {
+    return sourceUri;
+  }
+
+  const photosDirectory = new Directory(
+    Paths.document,
+    NATIVE_PHOTOS_ROOT,
+    NATIVE_PHOTOS_SUBDIR
+  );
+  photosDirectory.create({ intermediates: true, idempotent: true });
+
+  const fileName = `foto-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const destination = new ExpoFile(photosDirectory, fileName);
+  await new ExpoFile(sourceUri).copy(destination);
+  return destination.uri;
+};
 
 export const compressPhoto = async (
   sourceUri: string,
@@ -23,8 +43,7 @@ export const compressPhoto = async (
   let width = sourceWidth;
   let height = sourceHeight;
   const passes = [
-    { width: 1600, quality: 0.7 },
-    { width: 1200, quality: 0.6 },
+    { width: 1080, quality: 0.65 },
     { width: 900, quality: 0.5 },
   ];
 
@@ -50,7 +69,7 @@ export const compressPhoto = async (
         ? (await (await fetch(uri)).blob()).size
         : new ExpoFile(uri).size;
     if (size <= MAX_PHOTO_SIZE) {
-      return uri;
+      return saveToPermanentLocalDirectory(uri);
     }
   }
 

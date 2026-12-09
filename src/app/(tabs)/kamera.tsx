@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Image,
   Linking,
   Platform,
   StyleSheet,
@@ -9,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import {
   useFocusEffect,
@@ -377,10 +377,7 @@ export default function KameraScreen() {
           >
             <Image
               source={{ uri: capturedUri }}
-              style={[
-                cameraStyles.preview,
-                isNativeMobile && cameraStyles.fullscreenPreview,
-              ]}
+              style={cameraStyles.preview}
               resizeMode="contain"
               accessibilityLabel="Pratinjau foto kerusakan"
             />
@@ -426,7 +423,7 @@ export default function KameraScreen() {
                   style={StyleSheet.absoluteFill}
                   facing={facing}
                   flash={flash}
-                  active={Platform.OS === "ios" && isFocused}
+                  active={isFocused}
                   onCameraReady={() => {
                     setError("");
                     setCameraReady(true);

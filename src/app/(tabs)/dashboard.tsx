@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
 import {
   Image,
-  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -10,10 +9,10 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { RoomList } from "../../components/RoomList";
 import { RoomCards } from "../../components/RoomCards";
 import { Banner } from "../../components/ui/Banner";
@@ -55,6 +54,7 @@ const formatDate = (value: string) => {
 
 export default function Dashboard() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { email, userId } = useAuth();
   const { updateDraft } = useReportDraft();
   const [search, setSearch] = useState("");
@@ -97,11 +97,11 @@ export default function Dashboard() {
     };
   }, [loadReports]));
 
-  const refreshReports = async () => {
+  const refreshReports = useCallback(async () => {
     setReportsRefreshing(true);
     await loadReports();
     setReportsRefreshing(false);
-  };
+  }, [loadReports]);
 
   const filteredRooms = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
@@ -111,28 +111,42 @@ export default function Dashboard() {
     );
   }, [search]);
 
-  const displayedDamageTypes = showAllCategories
-    ? DAMAGE_TYPES
-    : DAMAGE_TYPES.slice(0, 4);
-  const activeReportCount = reports.filter((report) =>
-    ["dikirim", "diterima", "diproses"].includes(report.status ?? "dikirim")
-  ).length;
+  const displayedDamageTypes = useMemo(
+    () => (showAllCategories ? DAMAGE_TYPES : DAMAGE_TYPES.slice(0, 4)),
+    [showAllCategories]
+  );
+  const activeReportCount = useMemo(
+    () =>
+      reports.filter((report) =>
+        ["dikirim", "diterima", "diproses"].includes(report.status ?? "dikirim")
+      ).length,
+    [reports]
+  );
   const displayName = email?.split("@")[0] || "Mahasiswa";
   const initial = displayName.trim().charAt(0).toUpperCase() || "M";
-  const recentReports = reports.slice(0, 5);
+  const recentReports = useMemo(() => reports.slice(0, 5), [reports]);
 
-  const openReportForm = (damageType?: DamageType) => {
-    if (damageType) updateDraft({ damageType });
-    router.push("/laporan-kerusakan");
-  };
+  const openReportForm = useCallback(
+    (damageType?: DamageType) => {
+      if (damageType) updateDraft({ damageType });
+      router.push("/laporan-kerusakan");
+    },
+    [router, updateDraft]
+  );
 
-  const openRoom = (roomId: string) => {
-    router.push({ pathname: "/detail-ruangan", params: { id: roomId } });
-  };
+  const openRoom = useCallback(
+    (roomId: string) => {
+      router.push({ pathname: "/detail-ruangan", params: { id: roomId } });
+    },
+    [router]
+  );
 
-  const openReport = (reportId: string) => {
-    router.push({ pathname: "/detail-laporan", params: { id: reportId } });
-  };
+  const openReport = useCallback(
+    (reportId: string) => {
+      router.push({ pathname: "/detail-laporan", params: { id: reportId } });
+    },
+    [router]
+  );
 
   return (
     <SafeAreaView edges={["top"]} style={dashboardStyles.safeArea}>
@@ -151,7 +165,7 @@ export default function Dashboard() {
           />
         }
       >
-        <View style={dashboardStyles.header}>
+        <View style={[dashboardStyles.header, { paddingTop: Math.max(insets.top, 16) + 12 }]}>
           <View style={dashboardStyles.headerTop}>
             <View style={dashboardStyles.greeting}>
               <Text style={dashboardStyles.greetingTitle}>Halo, {displayName}</Text>
@@ -264,7 +278,7 @@ export default function Dashboard() {
                     <Ionicons name={DAMAGE_ICONS[damageType]} size={22} color={colors.primary800} />
                   </View>
                   <Text style={dashboardStyles.categoryLabel} numberOfLines={2}>
-                    {damageType}
+                    {damageType.replace(/\//g, " / ")}
                   </Text>
                   <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                 </TouchableOpacity>
@@ -343,6 +357,8 @@ export default function Dashboard() {
                       <Image
                         source={{ uri: report.photo_urls[0] }}
                         style={dashboardStyles.latestReportImage}
+                        contentFit="cover"
+                        cachePolicy="memory-disk"
                         accessibilityLabel="Foto laporan"
                       />
                     ) : (
@@ -473,9 +489,9 @@ const dashboardStyles = StyleSheet.create({
   sectionLinkText: { ...typography.caption, color: colors.primary600 },
   sectionDescription: { ...typography.caption, color: colors.textMuted },
   categoryGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: spacing.md },
-  categoryCard: { width: "48%", minHeight: 108, flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: spacing.radiusPanel, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  categoryIcon: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: spacing.radiusControl, backgroundColor: colors.primary100 },
-  categoryLabel: { ...typography.label, flex: 1, color: colors.textStrong },
+  categoryCard: { width: "48%", minHeight: 108, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.md, paddingHorizontal: spacing.sm, overflow: "hidden", borderRadius: spacing.radiusPanel, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  categoryIcon: { width: 40, height: 40, flexShrink: 0, alignItems: "center", justifyContent: "center", borderRadius: spacing.radiusControl, backgroundColor: colors.primary100 },
+  categoryLabel: { ...typography.label, flex: 1, flexShrink: 1, minWidth: 0, color: colors.textStrong },
   roomStatusGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   roomStatusCard: { width: "48%", minHeight: 100, alignItems: "flex-start", justifyContent: "center", gap: spacing.xs },
   reportList: { gap: spacing.md, paddingBottom: spacing.sm },
@@ -484,7 +500,7 @@ const dashboardStyles = StyleSheet.create({
   latestReportPlaceholder: { height: 128, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary50 },
   latestReportContent: { gap: spacing.xs, padding: spacing.md },
   latestReportHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  latestReportTitle: { ...typography.label, flex: 1, color: colors.textStrong },
+  latestReportTitle: { ...typography.label, flex: 1, flexShrink: 1, minWidth: 0, color: colors.textStrong },
   latestReportDescription: { ...typography.caption, color: colors.textBody },
   latestReportDate: { ...typography.caption, color: colors.textMuted },
   refreshReports: { minHeight: 44, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.sm },

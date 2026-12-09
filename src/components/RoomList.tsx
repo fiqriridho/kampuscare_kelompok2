@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  FlatList,
   Platform,
-  ScrollView,
   Text,
   TouchableOpacity,
   View,
@@ -19,7 +19,10 @@ interface RoomListProps {
   reloadSignal?: number;
 }
 
-export const RoomList = ({ search, reloadSignal }: RoomListProps) => {
+export const RoomList = React.memo(function RoomList({
+  search,
+  reloadSignal,
+}: RoomListProps) {
   const router = useRouter();
   const [locations, setLocations] = useState<Location[]>([]);
   const [loading, setLoading] = useState(true);
@@ -64,90 +67,41 @@ export const RoomList = ({ search, reloadSignal }: RoomListProps) => {
   // Batasi render kartu; API mengembalikan ratusan lokasi
   const renderedLocations = displayedLocations.slice(0, 10);
 
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{
-        gap: 14,
-        paddingVertical: 4,
-        paddingHorizontal: 2,
-      }}
-    >
-      {loading && (
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 10,
-            paddingVertical: 12,
-          }}
-        >
-          <ActivityIndicator size="small" color={colors.primary800} />
-          <Text style={{ color: colors.textMuted }}>Memuat lokasi...</Text>
-        </View>
-      )}
-
-      {!loading && error && (
-        <View style={{ width: "100%", paddingVertical: 12, gap: 8 }}>
-          <Text style={{ color: colors.primary600, fontWeight: "600" }}>{error}</Text>
-          <TouchableOpacity
-            style={[
-              styles.actionButton,
-              { width: "100%", flex: 0, minWidth: 0 },
-            ]}
-            activeOpacity={0.85}
-            onPress={() => setTick((t) => t + 1)}
-            disabled={loading}
-          >
-            <Text style={styles.actionButtonText}>Coba Lagi</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {!loading && !error && displayedLocations.length === 0 && (
-        <Text style={{ color: colors.textMuted, paddingVertical: 12 }}>
-          Lokasi tidak ditemukan
-        </Text>
-      )}
-
-      {!loading &&
-        !error &&
-        renderedLocations.map((location) => (
-          <TouchableOpacity
-            key={location.name}
-            activeOpacity={0.85}
-            onPress={() =>
-              router.push({
-                pathname: "/detail-lokasi",
-                params: {
-                  name: location.name,
-                  latitude: location.latitude,
-                  longitude: location.longitude,
-                },
-              })
-            }
-            style={{
-              width: 280,
-              backgroundColor: colors.surface,
-              borderRadius: 16,
-              padding: 18,
-              borderWidth: 1.5,
-              borderColor: colors.border,
-              ...Platform.select({
-                ios: {
-                  shadowColor: colors.textStrong,
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: 0.04,
-                  shadowRadius: 6,
-                },
-                android: {
-                  elevation: 1,
-                },
-                default: {},
-              }),
-            }}
-          >
+  const renderLocationItem = useCallback(
+    ({ item: location }: { item: Location }) => (
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={() =>
+          router.push({
+            pathname: "/detail-lokasi",
+            params: {
+              name: location.name,
+              latitude: location.latitude,
+              longitude: location.longitude,
+            },
+          })
+        }
+        style={{
+          width: 280,
+          backgroundColor: colors.surface,
+          borderRadius: 16,
+          padding: 18,
+          borderWidth: 1.5,
+          borderColor: colors.border,
+          ...Platform.select({
+            ios: {
+              shadowColor: colors.textStrong,
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.04,
+              shadowRadius: 6,
+            },
+            android: {
+              elevation: 1,
+            },
+            default: {},
+          }),
+        }}
+      >
             {/* Header: Location Name & Source Badge */}
             <View
               style={{
@@ -275,7 +229,75 @@ export const RoomList = ({ search, reloadSignal }: RoomListProps) => {
               </View>
             </View>
           </TouchableOpacity>
-        ))}
-    </ScrollView>
+    ),
+    [router]
   );
-};
+
+  if (loading || error || renderedLocations.length === 0) {
+    return (
+      <View
+        style={{
+          gap: 14,
+          paddingVertical: 4,
+          paddingHorizontal: 2,
+        }}
+      >
+        {loading && (
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 10,
+              paddingVertical: 12,
+            }}
+          >
+            <ActivityIndicator size="small" color={colors.primary800} />
+            <Text style={{ color: colors.textMuted }}>Memuat lokasi...</Text>
+          </View>
+        )}
+
+        {!loading && error && (
+          <View style={{ width: "100%", paddingVertical: 12, gap: 8 }}>
+            <Text style={{ color: colors.primary600, fontWeight: "600" }}>{error}</Text>
+            <TouchableOpacity
+              style={[
+                styles.actionButton,
+                { width: "100%", flex: 0, minWidth: 0 },
+              ]}
+              activeOpacity={0.85}
+              onPress={() => setTick((t) => t + 1)}
+              disabled={loading}
+            >
+              <Text style={styles.actionButtonText}>Coba Lagi</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {!loading && !error && displayedLocations.length === 0 && (
+          <Text style={{ color: colors.textMuted, paddingVertical: 12 }}>
+            Lokasi tidak ditemukan
+          </Text>
+        )}
+      </View>
+    );
+  }
+
+  return (
+    <FlatList
+      horizontal
+      data={renderedLocations}
+      keyExtractor={(location) => location.name}
+      renderItem={renderLocationItem}
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{
+        gap: 14,
+        paddingVertical: 4,
+        paddingHorizontal: 2,
+      }}
+      initialNumToRender={6}
+      maxToRenderPerBatch={5}
+      windowSize={5}
+      removeClippedSubviews={true}
+    />
+  );
+});

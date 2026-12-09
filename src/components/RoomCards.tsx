@@ -1,5 +1,5 @@
-import React from "react";
-import { Platform, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import React, { useCallback } from "react";
+import { FlatList, Platform, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 import { rooms, type Room, type RoomStatus } from "../data/rooms";
@@ -25,48 +25,40 @@ interface RoomCardsProps {
   items?: Room[];
 }
 
-export const RoomCards = ({ onSelectRoom, items = rooms }: RoomCardsProps) => {
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{
-        gap: 14,
-        paddingVertical: 4,
-        paddingHorizontal: 2,
-      }}
-    >
-      {items.map((room) => {
-        const status = STATUS_CONFIG[room.status];
+export const RoomCards = React.memo(function RoomCards({
+  onSelectRoom,
+  items = rooms,
+}: RoomCardsProps) {
+  const renderItem = useCallback(({ item: room }: { item: Room }) => {
+    const status = STATUS_CONFIG[room.status];
 
-        return (
-          <TouchableOpacity
-            key={room.id}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel={`Lihat detail ${room.name}`}
-            onPress={() => onSelectRoom(room.id)}
-            style={{
-              width: 280,
-              backgroundColor: colors.surface,
-              borderRadius: 16,
-              padding: 18,
-              borderWidth: 1.5,
-              borderColor: colors.border,
-              ...Platform.select({
-                ios: {
-                  shadowColor: colors.textStrong,
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: 0.04,
-                  shadowRadius: 6,
-                },
-                android: {
-                  elevation: 1,
-                },
-                default: {},
-              }),
-            }}
-          >
+    return (
+      <TouchableOpacity
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={`Lihat detail ${room.name}`}
+        onPress={() => onSelectRoom(room.id)}
+        style={{
+          width: 280,
+          backgroundColor: colors.surface,
+          borderRadius: 16,
+          padding: 18,
+          borderWidth: 1.5,
+          borderColor: colors.border,
+          ...Platform.select({
+            ios: {
+              shadowColor: colors.textStrong,
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.04,
+              shadowRadius: 6,
+            },
+            android: {
+              elevation: 1,
+            },
+            default: {},
+          }),
+        }}
+      >
             {/* Header: Room Name & Status Badge */}
             <View
               style={{
@@ -186,8 +178,25 @@ export const RoomCards = ({ onSelectRoom, items = rooms }: RoomCardsProps) => {
               </View>
             </View>
           </TouchableOpacity>
-        );
-      })}
-    </ScrollView>
+    );
+  }, [onSelectRoom]);
+
+  return (
+    <FlatList
+      horizontal
+      data={items}
+      keyExtractor={(room) => room.id}
+      renderItem={renderItem}
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{
+        gap: 14,
+        paddingVertical: 4,
+        paddingHorizontal: 2,
+      }}
+      initialNumToRender={6}
+      maxToRenderPerBatch={5}
+      windowSize={5}
+      removeClippedSubviews={true}
+    />
   );
-};
+});

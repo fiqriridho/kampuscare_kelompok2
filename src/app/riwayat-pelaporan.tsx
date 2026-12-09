@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from "react";
 import {
   BackHandler,
-  Image,
+  FlatList,
   Platform,
   RefreshControl,
   ScrollView,
@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -99,11 +100,11 @@ export default function RiwayatPelaporanScreen() {
     return () => subscription.remove();
   }, [returnToDashboard, router]));
 
-  const refresh = async () => {
+  const refresh = useCallback(async () => {
     setIsRefreshing(true);
     await loadReports();
     setIsRefreshing(false);
-  };
+  }, [loadReports]);
 
   const visibleItems = useMemo(() => items.filter(({ report }) => {
     if (filter === "semua") return true;
@@ -116,10 +117,7 @@ export default function RiwayatPelaporanScreen() {
   if (!isReady || !isAuthenticated) return null;
 
   return (
-    <SafeAreaView
-      edges={["top"]}
-      style={{ flex: 1, backgroundColor: colors.background }}
-    >
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <StatusBar style="dark" />
       <ScrollView
         contentContainerStyle={{ padding: spacing.screen, gap: spacing.md }}
@@ -191,7 +189,6 @@ export default function RiwayatPelaporanScreen() {
             description="Laporan yang Anda kirim akan tampil di sini."
             actionLabel="Buat Laporan"
             onAction={() => router.push("/laporan-kerusakan")}
-            compact={Platform.OS !== "web"}
           />
         ) : null}
         {!isLoading ? visibleItems.map(({ report, imageUrl }) => (
@@ -211,48 +208,16 @@ export default function RiwayatPelaporanScreen() {
             )}
             <View style={{ flex: 1, gap: spacing.xs }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm }}>
-                <Text
-                  style={[
-                    typography.label,
-                    Platform.OS !== "web" && {
-                      fontSize: 12,
-                      lineHeight: 16,
-                    },
-                    { flex: 1, color: colors.textStrong },
-                  ]}
-                  numberOfLines={1}
-                >
+                <Text style={[typography.label, { flex: 1, color: colors.textStrong }]} numberOfLines={1}>
                   {report.room || report.location}
                   {report.building ? `, ${report.building}` : ""}
                 </Text>
-                <ReportStatusBadge
-                  status={(report.status ?? "dikirim") as ReportStatus}
-                  compact={Platform.OS !== "web"}
-                />
+                <ReportStatusBadge status={(report.status ?? "dikirim") as ReportStatus} />
               </View>
-              <Text
-                style={[
-                  typography.caption,
-                  Platform.OS !== "web" && {
-                    fontSize: 11,
-                    lineHeight: 15,
-                  },
-                  { color: colors.primary800 },
-                ]}
-                numberOfLines={1}
-              >
+              <Text style={[typography.caption, { color: colors.primary800 }]} numberOfLines={1}>
                 {report.damage_type ?? "Kerusakan fasilitas"}
               </Text>
-              <Text
-                style={[
-                  typography.caption,
-                  Platform.OS !== "web" && {
-                    fontSize: 11,
-                    lineHeight: 15,
-                  },
-                  { color: colors.textMuted },
-                ]}
-              >
+              <Text style={[typography.caption, { color: colors.textMuted }]}>
                 {report.ticket_code ?? "Kode lokal belum tersedia"} · {formatDate(report.created_at)}
               </Text>
             </View>
