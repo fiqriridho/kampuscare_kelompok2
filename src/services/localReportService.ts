@@ -299,8 +299,8 @@ export const localReportService = {
     if (!input.userId) {
       throw new Error("Sesi login berakhir. Silakan login kembali.");
     }
-    if (input.photoUris.length === 0 || input.photoUris.length > MAX_PHOTOS) {
-      throw new Error("Lampirkan minimal satu foto bukti kerusakan.");
+    if (input.photoUris.length !== MAX_PHOTOS) {
+      throw new Error(`Lampirkan tepat ${MAX_PHOTOS} foto bukti kerusakan.`);
     }
 
     const id = createReportId();

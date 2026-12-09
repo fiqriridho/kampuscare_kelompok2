@@ -16,11 +16,13 @@ import { Image } from "expo-image";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { File as ExpoFile } from "expo-file-system";
+import * as Location from "expo-location";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 
 import { DAMAGE_TYPES } from "../data/damageTypes";
+import { LocationMapPreview } from "../components/ui/LocationMapPreview";
 import { useAuth } from "../context/AuthContext";
 import { useReportDraft } from "../context/ReportDraftContext";
 import { localReportService } from "../services/localReportService";
@@ -62,6 +64,12 @@ export default function LaporanKerusakanScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPickingDocument, setIsPickingDocument] = useState(false);
   const [isPickingPhoto, setIsPickingPhoto] = useState(false);
+  const [isGettingLocation, setIsGettingLocation] = useState(false);
+  const [locationError, setLocationError] = useState("");
+  const [coordinates, setCoordinates] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
   const [descriptionText, setDescriptionText] = useState(draft.description);
   const [errors, setErrors] = useState<FormErrors>({});
 
@@ -73,6 +81,32 @@ export default function LaporanKerusakanScreen() {
 
   const setFieldError = (field: FormField, message?: string) => {
     setErrors((current) => ({ ...current, [field]: message }));
+  };
+
+  const handleGetLocation = async () => {
+    if (isGettingLocation || isSubmitting) return;
+    setIsGettingLocation(true);
+    setLocationError("");
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") {
+        throw new Error("Izin lokasi tidak diberikan. Lokasi GPS tetap opsional.");
+      }
+
+      const position = await Location.getCurrentPositionAsync({});
+      setCoordinates({
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      });
+    } catch (error) {
+      setLocationError(
+        error instanceof Error
+          ? error.message
+          : "Lokasi perangkat tidak dapat diambil."
+      );
+    } finally {
+      setIsGettingLocation(false);
+    }
   };
 
   const handlePickPhoto = async () => {
@@ -184,8 +218,8 @@ export default function LaporanKerusakanScreen() {
     if (descriptionText.trim().length < 10) {
       nextErrors.description = "Deskripsi minimal 10 karakter.";
     }
-    if (draft.photoUris.length === 0) {
-      nextErrors.photos = "Minimal satu foto diperlukan.";
+    if (draft.photoUris.length < 3) {
+      nextErrors.photos = "Lampirkan tepat 3 foto bukti.";
     } else if (draft.photoUris.length > 3) {
       nextErrors.photos = "Maksimal 3 foto.";
     }
@@ -194,7 +228,7 @@ export default function LaporanKerusakanScreen() {
   };
 
   const handleSubmit = async () => {
-    if (isSubmitting || !validate()) return;
+    if (isSubmitting || isGettingLocation || !validate()) return;
     if (!userId) {
       Alert.alert("Sesi Berakhir", "Silakan login kembali untuk menyimpan laporan.");
       router.replace("/login");
@@ -263,7 +297,7 @@ export default function LaporanKerusakanScreen() {
             <View style={globalStyles.card}>
               <Text style={globalStyles.sectionTitle}>Lapor Kerusakan</Text>
               <Text style={globalStyles.sectionDescription}>
-                Lengkapi informasi dan sertakan minimal satu foto bukti.
+                Lengkapi informasi dan sertakan tepat 3 foto bukti.
               </Text>
 
               <View style={globalStyles.formGroup}>
@@ -298,6 +332,62 @@ export default function LaporanKerusakanScreen() {
                   maxLength={100}
                 />
                 {errors.room ? <FieldError message={errors.room} /> : null}
+              </View>
+
+              <View style={globalStyles.formGroup}>
+                <Text style={globalStyles.formLabel}>Lokasi GPS (opsional)</Text>
+                <Text style={globalStyles.sectionDescription}>
+                  Ambil koordinat perangkat saat ini untuk melengkapi lokasi laporan.
+                </Text>
+                <TouchableOpacity
+                  style={[
+                    formStyles.outlineButton,
+                    (isGettingLocation || isSubmitting) &&
+                      formStyles.disabledButton,
+                  ]}
+                  onPress={() => void handleGetLocation()}
+                  disabled={isGettingLocation || isSubmitting}
+                  accessibilityRole="button"
+                  accessibilityState={{
+                    disabled: isGettingLocation || isSubmitting,
+                  }}
+                >
+                  <Text style={formStyles.outlineButtonText}>
+                    {isGettingLocation
+                      ? "Mengambil lokasi..."
+                      : coordinates
+                        ? "Perbarui Lokasi GPS"
+                        : "Gunakan Lokasi Saya"}
+                  </Text>
+                </TouchableOpacity>
+                {coordinates ? (
+                  <>
+                    <View style={formStyles.locationResult}>
+                      <Ionicons
+                        name="location-outline"
+                        size={18}
+                        color={colors.primary800}
+                      />
+                      <Text style={formStyles.locationCoordinates}>
+                        {coordinates.latitude.toFixed(6)},{" "}
+                        {coordinates.longitude.toFixed(6)}
+                      </Text>
+                      <TouchableOpacity
+                        onPress={() => setCoordinates(null)}
+                        disabled={isSubmitting}
+                        accessibilityRole="button"
+                        accessibilityLabel="Hapus lokasi GPS"
+                      >
+                        <Text style={formStyles.removeDocument}>Hapus</Text>
+                      </TouchableOpacity>
+                    </View>
+                    <LocationMapPreview
+                      key={`${coordinates.latitude},${coordinates.longitude}`}
+                      coordinates={coordinates}
+                    />
+                  </>
+                ) : null}
+                {locationError ? <FieldError message={locationError} /> : null}
               </View>
 
               <View style={globalStyles.formGroup}>
@@ -369,7 +459,7 @@ export default function LaporanKerusakanScreen() {
                   Foto Kerusakan * ({draft.photoUris.length}/3)
                 </Text>
                 <Text style={globalStyles.sectionDescription}>
-                  Pilih foto dari galeri sistem atau ambil dengan kamera. Maksimal 3 foto.
+                  Wajib melampirkan tepat 3 foto dari galeri atau kamera.
                 </Text>
                 {draft.photoUris.length > 0 ? (
                   <ScrollView
@@ -504,15 +594,27 @@ export default function LaporanKerusakanScreen() {
           <TouchableOpacity
             style={[
               globalStyles.submitButton,
-              (isSubmitting || isPickingDocument || isPickingPhoto) &&
+              (isSubmitting ||
+                isPickingDocument ||
+                isPickingPhoto ||
+                isGettingLocation) &&
                 formStyles.disabledButton,
             ]}
             activeOpacity={0.85}
             onPress={() => void handleSubmit()}
-            disabled={isSubmitting || isPickingDocument || isPickingPhoto}
+            disabled={
+              isSubmitting ||
+              isPickingDocument ||
+              isPickingPhoto ||
+              isGettingLocation
+            }
             accessibilityRole="button"
             accessibilityState={{
-              disabled: isSubmitting || isPickingDocument || isPickingPhoto,
+              disabled:
+                isSubmitting ||
+                isPickingDocument ||
+                isPickingPhoto ||
+                isGettingLocation,
             }}
           >
             {isSubmitting ? (
@@ -667,6 +769,19 @@ const formStyles = StyleSheet.create({
     backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
+  },
+  locationResult: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 10,
+    padding: 12,
+    borderRadius: 10,
+    backgroundColor: colors.primary50,
+  },
+  locationCoordinates: {
+    flex: 1,
+    color: colors.textStrong,
   },
   documentName: {
     color: colors.textStrong,

@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
 import {
-  Image,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -13,6 +13,7 @@ import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { RoomList } from "../../components/RoomList";
 import { RoomCards } from "../../components/RoomCards";
 import { Banner } from "../../components/ui/Banner";

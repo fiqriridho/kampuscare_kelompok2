@@ -1,7 +1,6 @@
 import React, { useCallback, useState } from "react";
 import {
   Linking,
-  SafeAreaView,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -11,6 +10,7 @@ import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
 import { Banner } from "../components/ui/Banner";
 import { Card } from "../components/ui/Card";
@@ -120,14 +120,17 @@ export default function DetailLaporanScreen() {
     : [];
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+    <SafeAreaView
+      edges={["top"]}
+      style={{ flex: 1, backgroundColor: colors.background }}
+    >
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={{ padding: spacing.screen, gap: spacing.md }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
           <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Kembali" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
             <Ionicons name="chevron-back" size={24} color={colors.textStrong} />
           </TouchableOpacity>
-          <Text style={[typography.title, { color: colors.textStrong }]}>Detail Laporan</Text>
+          <Text style={[typography.heading, { color: colors.textStrong }]}>Detail Laporan</Text>
         </View>
 
         {error ? <Banner variant="error" message={error} /> : null}

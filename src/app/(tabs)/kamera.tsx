@@ -141,13 +141,15 @@ export default function KameraScreen() {
     });
   };
 
+  const returnToReportForm = () => router.replace("/laporan-kerusakan");
+
   const handleUsePhoto = () => {
     if (!capturedUri || draft.photoUris.length >= 3) {
       return;
     }
     updateDraft({ photoUris: [...draft.photoUris, capturedUri] });
     if (params.source === "form") {
-      router.back();
+      returnToReportForm();
     } else {
       router.push("/laporan-kerusakan");
     }
@@ -244,7 +246,7 @@ export default function KameraScreen() {
         {params.source === "form" && !isNativeMobile ? (
           <TouchableOpacity
             style={cameraStyles.backButton}
-            onPress={() => router.back()}
+            onPress={returnToReportForm}
             accessibilityRole="button"
           >
             <Text style={cameraStyles.backButtonText}>Kembali ke Formulir</Text>
@@ -267,7 +269,7 @@ export default function KameraScreen() {
                 style={cameraStyles.fullscreenBackButton}
                 onPress={() =>
                   params.source === "form"
-                    ? router.back()
+                    ? returnToReportForm()
                     : router.replace("/(tabs)/dashboard")
                 }
                 accessibilityRole="button"
@@ -287,7 +289,7 @@ export default function KameraScreen() {
               </Text>
               {!isNativeMobile ? (
                 <Text style={cameraStyles.headerDescription}>
-                  Satu foto sudah cukup. Maksimal 3 foto jika diperlukan.
+                  Ambil tepat 3 foto bukti kerusakan.
                 </Text>
               ) : null}
             </View>
@@ -397,14 +399,14 @@ export default function KameraScreen() {
         ) : draft.photoUris.length >= 3 ? (
           <View style={cameraStyles.message}>
             <Text style={cameraStyles.messageText}>
-              Maksimal 3 foto sudah terlampir. Hapus foto di formulir untuk
-              mengambil foto lain.
+              Tiga foto sudah terlampir. Hapus foto di formulir untuk
+              menggantinya.
             </Text>
             {renderButton(
               "Kembali ke Formulir",
               () =>
                 params.source === "form"
-                  ? router.back()
+                  ? returnToReportForm()
                   : router.push("/laporan-kerusakan"),
               true
             )}
