@@ -13,9 +13,10 @@ type Props = {
   loading?: boolean;
   disabled?: boolean;
   style?: ViewStyle;
+  compact?: boolean;
 };
 
-export function Button({ label, onPress, variant = "primary", icon, loading, disabled, style }: Props) {
+export function Button({ label, onPress, variant = "primary", icon, loading, disabled, style, compact = false }: Props) {
   const primary = variant === "primary";
   const danger = variant === "danger";
   const secondary = variant === "secondary";
@@ -46,7 +47,17 @@ export function Button({ label, onPress, variant = "primary", icon, loading, dis
       {loading ? <ActivityIndicator color={textColor} /> : (
         <>
           {icon ? <Ionicons name={icon} size={20} color={textColor} /> : null}
-          <Text style={[typography.label, { color: textColor }]} maxFontSizeMultiplier={1.3}>{label}</Text>
+          <Text
+            style={[
+              compact
+                ? { ...typography.label, fontSize: 12, lineHeight: 16 }
+                : typography.label,
+              { color: textColor },
+            ]}
+            maxFontSizeMultiplier={1.3}
+          >
+            {label}
+          </Text>
         </>
       )}
     </Pressable>

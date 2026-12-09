@@ -4,7 +4,6 @@ import {
   Image,
   Linking,
   Platform,
-  SafeAreaView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -20,6 +19,7 @@ import {
 import { CameraView, useCameraPermissions } from "expo-camera";
 import type { CameraView as CameraViewType } from "expo-camera";
 import { StatusBar } from "expo-status-bar";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReportDraft } from "../../context/ReportDraftContext";
 import { styles as globalStyles } from "../../style/UIstyles";
 import { Banner } from "../../components/ui/Banner";
@@ -31,6 +31,8 @@ import { compressPhoto } from "../../services/photoService";
 export default function KameraScreen() {
   const router = useRouter();
   const isFocused = useIsFocused();
+  const insets = useSafeAreaInsets();
+  const isNativeMobile = Platform.OS === "android" || Platform.OS === "ios";
   const params = useLocalSearchParams<{ source?: string }>();
   const cameraRef = useRef<CameraViewType>(null);
   const [permission, requestPermission] = useCameraPermissions();
@@ -179,11 +181,67 @@ export default function KameraScreen() {
     </TouchableOpacity>
   );
 
+  const captureControls = (
+    <>
+      {!isNativeMobile ? (
+        <View style={cameraStyles.actions}>
+          {renderButton(
+            facing === "back" ? "Ganti ke Depan" : "Ganti ke Belakang",
+            handleSwitchCamera,
+            true,
+            isCapturing
+          )}
+          {renderButton(
+            flash === "off" ? "Flash Mati" : "Flash Aktif",
+            handleToggleFlash,
+            true,
+            isCapturing
+          )}
+        </View>
+      ) : null}
+      <TouchableOpacity
+        style={[
+          cameraStyles.shutterButton,
+          isNativeMobile && [
+            cameraStyles.fullscreenShutter,
+            { bottom: insets.bottom + 28 },
+          ],
+          (!cameraReady || !isFocused || isCapturing) &&
+            cameraStyles.disabledButton,
+        ]}
+        onPress={() => void handleTakePicture()}
+        disabled={!cameraReady || !isFocused || isCapturing}
+        accessibilityRole="button"
+        accessibilityLabel="Ambil foto"
+        accessibilityState={{
+          disabled: !cameraReady || !isFocused || isCapturing,
+        }}
+      >
+        {isCapturing ? (
+          <ActivityIndicator color={colors.surface} />
+        ) : (
+          <View style={cameraStyles.shutterInner} />
+        )}
+      </TouchableOpacity>
+    </>
+  );
+
   return (
-    <SafeAreaView style={globalStyles.container}>
-      <StatusBar style="dark" />
-      <View style={cameraStyles.content}>
-        {params.source === "form" ? (
+    <SafeAreaView
+      edges={[]}
+      style={[
+        globalStyles.container,
+        isNativeMobile && cameraStyles.fullscreen,
+      ]}
+    >
+      <StatusBar style={isNativeMobile ? "light" : "dark"} />
+      <View
+        style={[
+          cameraStyles.content,
+          isNativeMobile && cameraStyles.fullscreenContent,
+        ]}
+      >
+        {params.source === "form" && !isNativeMobile ? (
           <TouchableOpacity
             style={cameraStyles.backButton}
             onPress={() => router.back()}
@@ -192,15 +250,60 @@ export default function KameraScreen() {
             <Text style={cameraStyles.backButtonText}>Kembali ke Formulir</Text>
           </TouchableOpacity>
         ) : null}
-        <View style={cameraStyles.header}>
-          <View>
-            <Text style={globalStyles.sectionTitle}>Kamera Kerusakan</Text>
-            <Text style={cameraStyles.headerDescription}>
-              Satu foto sudah cukup. Maksimal 3 foto jika diperlukan.
-            </Text>
+        <View
+          style={[
+            cameraStyles.header,
+            isNativeMobile && cameraStyles.fullscreenHeader,
+            isNativeMobile && { top: insets.top + spacing.sm },
+          ]}
+        >
+          <View
+            style={[
+              isNativeMobile && cameraStyles.fullscreenHeaderLead,
+            ]}
+          >
+            {isNativeMobile ? (
+              <TouchableOpacity
+                style={cameraStyles.fullscreenBackButton}
+                onPress={() =>
+                  params.source === "form"
+                    ? router.back()
+                    : router.replace("/(tabs)/dashboard")
+                }
+                accessibilityRole="button"
+                accessibilityLabel="Kembali dari kamera"
+              >
+                <Ionicons name="chevron-back" size={24} color={colors.surface} />
+              </TouchableOpacity>
+            ) : null}
+            <View style={isNativeMobile ? cameraStyles.fullscreenHeaderCopy : undefined}>
+              <Text
+                style={[
+                  globalStyles.sectionTitle,
+                  isNativeMobile && cameraStyles.fullscreenTitle,
+                ]}
+              >
+                Kamera Kerusakan
+              </Text>
+              {!isNativeMobile ? (
+                <Text style={cameraStyles.headerDescription}>
+                  Satu foto sudah cukup. Maksimal 3 foto jika diperlukan.
+                </Text>
+              ) : null}
+            </View>
           </View>
-          <View style={cameraStyles.photoCount}>
-            <Text style={cameraStyles.photoCountText}>
+          <View
+            style={[
+              cameraStyles.photoCount,
+              isNativeMobile && cameraStyles.fullscreenPhotoCount,
+            ]}
+          >
+            <Text
+              style={[
+                cameraStyles.photoCountText,
+                isNativeMobile && cameraStyles.fullscreenPhotoCountText,
+              ]}
+            >
               {draft.photoUris.length}/3 foto
             </Text>
           </View>
@@ -266,14 +369,30 @@ export default function KameraScreen() {
             )}
           </View>
         ) : capturedUri ? (
-          <View style={cameraStyles.previewContainer}>
+          <View
+            style={[
+              cameraStyles.previewContainer,
+              isNativeMobile && cameraStyles.fullscreenPreviewContainer,
+            ]}
+          >
             <Image
               source={{ uri: capturedUri }}
-              style={cameraStyles.preview}
+              style={[
+                cameraStyles.preview,
+                isNativeMobile && cameraStyles.fullscreenPreview,
+              ]}
               resizeMode="contain"
               accessibilityLabel="Pratinjau foto kerusakan"
             />
-            <View style={cameraStyles.actions}>
+            <View
+              style={[
+                cameraStyles.actions,
+                isNativeMobile && [
+                  cameraStyles.fullscreenPreviewActions,
+                  { bottom: insets.bottom + spacing.lg },
+                ],
+              ]}
+            >
               {renderButton("Ulangi", () => setCapturedUri(null), true)}
               {renderButton("Gunakan Foto", handleUsePhoto)}
             </View>
@@ -295,10 +414,14 @@ export default function KameraScreen() {
           </View>
         ) : (
           <>
-            <View style={cameraStyles.cameraFrame}>
+            <View
+              style={[
+                cameraStyles.cameraFrame,
+                isNativeMobile && cameraStyles.fullscreenCameraFrame,
+              ]}
+            >
               {isFocused ? (
                 <CameraView
-                  key={facing}
                   ref={cameraRef}
                   style={StyleSheet.absoluteFill}
                   facing={facing}
@@ -320,11 +443,46 @@ export default function KameraScreen() {
                   </Text>
                 </View>
               )}
-              <View pointerEvents="none" style={cameraStyles.cameraBadge}>
+              <View
+                pointerEvents="none"
+                style={[
+                  cameraStyles.cameraBadge,
+                  isNativeMobile && [
+                    cameraStyles.fullscreenCameraBadge,
+                    { top: insets.top + 76 },
+                  ],
+                ]}
+              >
                 <Text style={cameraStyles.cameraBadgeText}>
                   {facing === "back" ? "KAMERA BELAKANG" : "KAMERA DEPAN"}
                 </Text>
               </View>
+              {isNativeMobile ? (
+                <TouchableOpacity
+                  style={[
+                    cameraStyles.fullscreenSwitchButton,
+                    { top: insets.top + 76 },
+                  ]}
+                  onPress={handleSwitchCamera}
+                  disabled={!cameraReady || isCapturing}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    facing === "back"
+                      ? "Ganti ke kamera depan"
+                      : "Ganti ke kamera belakang"
+                  }
+                  accessibilityState={{
+                    disabled: !cameraReady || isCapturing,
+                  }}
+                >
+                  <Ionicons
+                    name="camera-reverse-outline"
+                    size={18}
+                    color={colors.surface}
+                  />
+                  <Text style={cameraStyles.fullscreenSwitchText}>Ganti</Text>
+                </TouchableOpacity>
+              ) : null}
               {isFocused && !cameraReady && !error ? (
                 <View pointerEvents="none" style={cameraStyles.cameraLoading}>
                   <ActivityIndicator color={colors.surface} />
@@ -333,61 +491,76 @@ export default function KameraScreen() {
                   </Text>
                 </View>
               ) : null}
+              {isNativeMobile ? captureControls : null}
             </View>
-            <View style={cameraStyles.actions}>
-              {renderButton(
-                facing === "back" ? "Ganti ke Depan" : "Ganti ke Belakang",
-                handleSwitchCamera,
-                true,
-                isCapturing
-              )}
-              {renderButton(
-                flash === "off" ? "Flash Mati" : "Flash Aktif",
-                handleToggleFlash,
-                true,
-                isCapturing
-              )}
-            </View>
-            <TouchableOpacity
-              style={[
-                cameraStyles.shutterButton,
-                (!cameraReady || !isFocused || isCapturing) &&
-                  cameraStyles.disabledButton,
-              ]}
-              onPress={() => void handleTakePicture()}
-              disabled={!cameraReady || !isFocused || isCapturing}
-              accessibilityRole="button"
-              accessibilityLabel="Ambil foto"
-              accessibilityState={{
-                disabled: !cameraReady || !isFocused || isCapturing,
-              }}
-            >
-              {isCapturing ? (
-                <ActivityIndicator color={colors.surface} />
-              ) : (
-                <View style={cameraStyles.shutterInner} />
-              )}
-            </TouchableOpacity>
+            {!isNativeMobile ? captureControls : null}
           </>
         )}
 
-        {error ? <Banner variant="error" message={error} /> : null}
+        {error ? (
+          <View
+            style={
+              isNativeMobile
+                ? [
+                    cameraStyles.fullscreenError,
+                    { bottom: insets.bottom + 164 },
+                  ]
+                : undefined
+            }
+          >
+            <Banner variant="error" message={error} />
+          </View>
+        ) : null}
       </View>
     </SafeAreaView>
   );
 }
 
 const cameraStyles = StyleSheet.create({
+  fullscreen: {
+    backgroundColor: colors.textStrong,
+  },
   content: {
     flex: 1,
     padding: 16,
     gap: 14,
+  },
+  fullscreenContent: {
+    padding: 0,
+    gap: 0,
+    backgroundColor: colors.textStrong,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
+  },
+  fullscreenHeader: {
+    position: "absolute",
+    left: 16,
+    right: 16,
+    zIndex: 3,
+  },
+  fullscreenHeaderLead: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  fullscreenHeaderCopy: {
+    flex: 1,
+  },
+  fullscreenTitle: {
+    color: colors.surface,
+  },
+  fullscreenBackButton: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 22,
+    backgroundColor: colors.primary800,
   },
   headerDescription: {
     marginTop: 5,
@@ -399,8 +572,14 @@ const cameraStyles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: colors.errorSurface,
   },
+  fullscreenPhotoCount: {
+    backgroundColor: colors.primary800,
+  },
   photoCountText: {
     color: colors.primary800,
+  },
+  fullscreenPhotoCountText: {
+    color: colors.surface,
   },
   backButton: {
     alignSelf: "flex-start",
@@ -417,6 +596,30 @@ const cameraStyles = StyleSheet.create({
     borderRadius: 16,
     overflow: "hidden",
     backgroundColor: colors.textStrong,
+  },
+  fullscreenCameraFrame: {
+    minHeight: 0,
+    borderRadius: 0,
+  },
+  fullscreenSwitchButton: {
+    position: "absolute",
+    right: 16,
+    minHeight: 36,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    borderRadius: 20,
+    backgroundColor: colors.primary800,
+    zIndex: 3,
+  },
+  fullscreenSwitchText: {
+    ...typography.caption,
+    color: colors.surface,
+  },
+  fullscreenShutter: {
+    position: "absolute",
+    zIndex: 3,
   },
   cameraPaused: {
     flex: 1,
@@ -437,6 +640,10 @@ const cameraStyles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: "rgba(15, 23, 42, 0.72)",
   },
+  fullscreenCameraBadge: {
+    left: 16,
+    backgroundColor: colors.primary800,
+  },
   cameraBadgeText: {
     color: colors.surface,
     letterSpacing: 0.6,
@@ -455,11 +662,29 @@ const cameraStyles = StyleSheet.create({
     flex: 1,
     gap: 12,
   },
+  fullscreenPreviewContainer: {
+    gap: 0,
+  },
   preview: {
     flex: 1,
     minHeight: 280,
     borderRadius: 16,
     backgroundColor: colors.textStrong,
+  },
+  fullscreenPreview: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    minHeight: 0,
+    borderRadius: 0,
+  },
+  fullscreenPreviewActions: {
+    position: "absolute",
+    left: 16,
+    right: 16,
+    zIndex: 3,
   },
   actions: {
     flexDirection: "row",
@@ -516,6 +741,12 @@ const cameraStyles = StyleSheet.create({
     padding: 20,
     borderRadius: 16,
     backgroundColor: colors.surface,
+  },
+  fullscreenError: {
+    position: "absolute",
+    left: 16,
+    right: 16,
+    zIndex: 4,
   },
   messageText: {
     color: colors.textBody,

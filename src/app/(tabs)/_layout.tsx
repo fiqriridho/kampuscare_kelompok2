@@ -1,10 +1,19 @@
 import React, { useEffect } from "react";
 import { Tabs, useRouter } from "expo-router";
-import { Text, View, type ColorValue } from "react-native";
+import { Platform, Text, View, type ColorValue } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../../context/AuthContext";
 import { colors } from "../../theme/colors";
 import { typography } from "../../theme/typography";
+
+const tabBarStyle = {
+  height: 72,
+  paddingTop: 8,
+  paddingBottom: 8,
+  borderTopWidth: 1,
+  borderTopColor: colors.border,
+  backgroundColor: colors.surface,
+};
 
 function TabIcon({
   name,
@@ -84,14 +93,7 @@ export default function TabLayout() {
         tabBarShowLabel: false,
         tabBarActiveTintColor: colors.primary600,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: {
-          height: 72,
-          paddingTop: 8,
-          paddingBottom: 8,
-          borderTopWidth: 1,
-          borderTopColor: colors.border,
-          backgroundColor: colors.surface,
-        },
+        tabBarStyle,
       }}
     >
       <Tabs.Screen
@@ -105,7 +107,7 @@ export default function TabLayout() {
               color={color}
               size={24}
               focused={focused}
-              label="Dashboard"
+              label={Platform.OS === "web" ? "Dashboard" : undefined}
             />
           ),
         }}
@@ -115,6 +117,8 @@ export default function TabLayout() {
         options={{
           title: "Kamera",
           tabBarLabel: "Kamera",
+          tabBarStyle:
+            Platform.OS === "web" ? tabBarStyle : { display: "none" },
           tabBarIcon: () => (
             <TabIcon name="camera" color={colors.surface} size={28} prominent />
           ),
@@ -131,7 +135,7 @@ export default function TabLayout() {
               color={color}
               size={24}
               focused={focused}
-              label="Profil"
+              label={Platform.OS === "web" ? "Profil" : undefined}
             />
           ),
         }}

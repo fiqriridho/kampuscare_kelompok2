@@ -21,14 +21,28 @@ const pendingLabels: Record<ReportStatus, string> = {
   ditolak: "Dihentikan",
 };
 
-export function ReportProgress({ status }: { status: ReportStatus }) {
+export function ReportProgress({
+  status,
+  compact = false,
+}: {
+  status: ReportStatus;
+  compact?: boolean;
+}) {
   const activeStage = stages.findIndex((stage) => stage.status === status);
   const currentStage = status === "ditolak" ? -1 : activeStage;
 
   return (
     <View accessibilityLabel={`Progres laporan: ${status}`}>
       {status === "ditolak" ? (
-        <Text style={[typography.caption, { color: colors.errorText, marginBottom: spacing.sm }]}>Laporan ditolak</Text>
+        <Text
+          style={[
+            typography.caption,
+            compact && { fontSize: 11, lineHeight: 15 },
+            { color: colors.errorText, marginBottom: spacing.sm },
+          ]}
+        >
+          Laporan ditolak
+        </Text>
       ) : null}
       <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
         {stages.map((stage, index) => {
@@ -39,15 +53,30 @@ export function ReportProgress({ status }: { status: ReportStatus }) {
             <React.Fragment key={stage.status}>
               <View style={{ width: 62, alignItems: "center" }}>
                 <Ionicons name={icon} size={20} color={reached ? colors.primary600 : colors.border} />
-                <Text style={[typography.caption, { color: isCurrent ? colors.primary800 : colors.textMuted, textAlign: "center", marginTop: spacing.xs }]} maxFontSizeMultiplier={1.3}>
+                <Text
+                  style={[
+                    typography.caption,
+                    compact && { fontSize: 10, lineHeight: 13 },
+                    {
+                      color: isCurrent ? colors.primary800 : colors.textMuted,
+                      textAlign: "center",
+                      marginTop: spacing.xs,
+                    },
+                  ]}
+                  maxFontSizeMultiplier={1.3}
+                >
                   {stage.label}
                 </Text>
                 <Text
-                  style={[typography.caption, {
-                    color: isCurrent ? colors.primary800 : colors.textMuted,
-                    textAlign: "center",
-                    marginTop: spacing.xs,
-                  }]}
+                  style={[
+                    typography.caption,
+                    compact && { fontSize: 10, lineHeight: 13 },
+                    {
+                      color: isCurrent ? colors.primary800 : colors.textMuted,
+                      textAlign: "center",
+                      marginTop: spacing.xs,
+                    },
+                  ]}
                   maxFontSizeMultiplier={1.2}
                 >
                   {status === "ditolak"

@@ -2,8 +2,8 @@ import React, { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -15,6 +15,7 @@ import Constants from "expo-constants";
 import { useFocusEffect, useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../context/AuthContext";
 import { useReportDraft } from "../../context/ReportDraftContext";
 import type { FacilityReportRow } from "../../services/reportService";
@@ -148,7 +149,7 @@ export default function ProfilScreen() {
   const initial = displayName.trim().charAt(0).toUpperCase() || "M";
 
   return (
-    <SafeAreaView style={profileStyles.safeArea}>
+    <SafeAreaView edges={["top"]} style={profileStyles.safeArea}>
       <StatusBar style="dark" />
       <LinearGradient
         colors={[colors.primary50, colors.surface]}
@@ -243,7 +244,7 @@ export default function ProfilScreen() {
 const profileStyles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.background },
   scrollContent: { flexGrow: 1, paddingBottom: spacing.xl },
-  content: { width: "100%", maxWidth: 720, alignSelf: "center", paddingHorizontal: spacing.screen, paddingTop: spacing.xl, flex: 1 },
+  content: { width: "100%", maxWidth: 720, alignSelf: "center", paddingHorizontal: spacing.screen, paddingTop: Platform.OS === "web" ? spacing.xl : spacing.md, flex: 1 },
   title: { ...typography.title, color: colors.textStrong, marginBottom: spacing.lg },
   profileCard: { borderRadius: spacing.radiusHero, padding: spacing.lg },
   profileTop: { flexDirection: "row", alignItems: "center", gap: spacing.base },

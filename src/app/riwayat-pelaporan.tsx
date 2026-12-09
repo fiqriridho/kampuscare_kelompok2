@@ -4,7 +4,6 @@ import {
   Image,
   Platform,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -13,6 +12,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
 import { Banner } from "../components/ui/Banner";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -116,7 +116,10 @@ export default function RiwayatPelaporanScreen() {
   if (!isReady || !isAuthenticated) return null;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+    <SafeAreaView
+      edges={["top"]}
+      style={{ flex: 1, backgroundColor: colors.background }}
+    >
       <StatusBar style="dark" />
       <ScrollView
         contentContainerStyle={{ padding: spacing.screen, gap: spacing.md }}
@@ -135,7 +138,15 @@ export default function RiwayatPelaporanScreen() {
           >
             <Ionicons name="chevron-back" size={24} color={colors.textStrong} />
           </TouchableOpacity>
-          <Text style={[typography.title, { color: colors.textStrong }]}>Riwayat Pelaporan</Text>
+          <Text
+            style={[
+              Platform.OS === "web" ? typography.title : typography.heading,
+              Platform.OS !== "web" && { fontSize: 16, lineHeight: 22 },
+              { color: colors.textStrong },
+            ]}
+          >
+            Riwayat Pelaporan
+          </Text>
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
@@ -149,13 +160,30 @@ export default function RiwayatPelaporanScreen() {
                 onPress={() => setFilter(item.value)}
                 style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.base, borderRadius: 22, backgroundColor: selected ? colors.primary600 : colors.surface, borderWidth: 1, borderColor: selected ? colors.primary600 : colors.border }}
               >
-                <Text style={[typography.label, { color: selected ? colors.surface : colors.textBody }]}>{item.label}</Text>
+                <Text
+                  style={[
+                    typography.label,
+                    Platform.OS !== "web" && {
+                      fontSize: 12,
+                      lineHeight: 16,
+                    },
+                    { color: selected ? colors.surface : colors.textBody },
+                  ]}
+                >
+                  {item.label}
+                </Text>
               </TouchableOpacity>
             );
           })}
         </ScrollView>
 
-        {error ? <Banner variant="error" message={error} /> : null}
+        {error ? (
+          <Banner
+            variant="error"
+            message={error}
+            compact={Platform.OS !== "web"}
+          />
+        ) : null}
         {isLoading ? <Skeleton /> : null}
         {!isLoading && (!error || items.length > 0) && visibleItems.length === 0 ? (
           <EmptyState
@@ -163,6 +191,7 @@ export default function RiwayatPelaporanScreen() {
             description="Laporan yang Anda kirim akan tampil di sini."
             actionLabel="Buat Laporan"
             onAction={() => router.push("/laporan-kerusakan")}
+            compact={Platform.OS !== "web"}
           />
         ) : null}
         {!isLoading ? visibleItems.map(({ report, imageUrl }) => (
@@ -182,16 +211,48 @@ export default function RiwayatPelaporanScreen() {
             )}
             <View style={{ flex: 1, gap: spacing.xs }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm }}>
-                <Text style={[typography.label, { flex: 1, color: colors.textStrong }]} numberOfLines={1}>
+                <Text
+                  style={[
+                    typography.label,
+                    Platform.OS !== "web" && {
+                      fontSize: 12,
+                      lineHeight: 16,
+                    },
+                    { flex: 1, color: colors.textStrong },
+                  ]}
+                  numberOfLines={1}
+                >
                   {report.room || report.location}
                   {report.building ? `, ${report.building}` : ""}
                 </Text>
-                <ReportStatusBadge status={(report.status ?? "dikirim") as ReportStatus} />
+                <ReportStatusBadge
+                  status={(report.status ?? "dikirim") as ReportStatus}
+                  compact={Platform.OS !== "web"}
+                />
               </View>
-              <Text style={[typography.caption, { color: colors.primary800 }]} numberOfLines={1}>
+              <Text
+                style={[
+                  typography.caption,
+                  Platform.OS !== "web" && {
+                    fontSize: 11,
+                    lineHeight: 15,
+                  },
+                  { color: colors.primary800 },
+                ]}
+                numberOfLines={1}
+              >
                 {report.damage_type ?? "Kerusakan fasilitas"}
               </Text>
-              <Text style={[typography.caption, { color: colors.textMuted }]}>
+              <Text
+                style={[
+                  typography.caption,
+                  Platform.OS !== "web" && {
+                    fontSize: 11,
+                    lineHeight: 15,
+                  },
+                  { color: colors.textMuted },
+                ]}
+              >
                 {report.ticket_code ?? "Kode lokal belum tersedia"} · {formatDate(report.created_at)}
               </Text>
             </View>

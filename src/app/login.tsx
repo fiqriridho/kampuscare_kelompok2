@@ -74,13 +74,13 @@ export default function Login() {
   const Hero = (
     <View
       style={{
-        minHeight: isWide ? 560 : Math.min(280, height * 0.35),
+        minHeight: isWide ? 560 : Math.min(240, height * 0.3),
         width: isWide ? "44%" : "100%",
         borderBottomLeftRadius: isWide ? 28 : 28,
         borderBottomRightRadius: isWide ? 28 : 28,
-        borderTopLeftRadius: isWide ? 28 : 0,
-        borderTopRightRadius: isWide ? 28 : 0,
-        padding: spacing.xl,
+        borderTopLeftRadius: 28,
+        borderTopRightRadius: 28,
+        padding: isWide ? spacing.xl : spacing.base,
         justifyContent: "space-between",
         backgroundColor: colors.background,
         borderWidth: 1,
@@ -90,19 +90,19 @@ export default function Login() {
       }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary800, alignItems: "center", justifyContent: "center" }}>
-          <Ionicons name="business-outline" size={24} color={colors.surface} />
+        <View style={{ width: isWide ? 44 : 40, height: isWide ? 44 : 40, borderRadius: 22, backgroundColor: colors.primary800, alignItems: "center", justifyContent: "center" }}>
+          <Ionicons name="business-outline" size={isWide ? 24 : 22} color={colors.surface} />
         </View>
         <Text style={[typography.label, { color: colors.textStrong }]}>KampusCare</Text>
       </View>
 
       <View>
-        <View style={{ alignSelf: "center", width: 120, height: 120, borderRadius: 60, backgroundColor: colors.primary100, alignItems: "center", justifyContent: "center", marginBottom: spacing.base }}>
-          <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" }}>
-            <Ionicons name="construct-outline" size={38} color={colors.primary800} />
+        <View style={{ alignSelf: "center", width: isWide ? 120 : 88, height: isWide ? 120 : 88, borderRadius: 60, backgroundColor: colors.primary100, alignItems: "center", justifyContent: "center", marginBottom: isWide ? spacing.base : spacing.sm }}>
+          <View style={{ width: isWide ? 72 : 56, height: isWide ? 72 : 56, borderRadius: 36, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name="construct-outline" size={isWide ? 38 : 30} color={colors.primary800} />
           </View>
         </View>
-        <Text style={[typography.display, { color: colors.textStrong, lineHeight: 34 }]} maxFontSizeMultiplier={1.3}>
+        <Text style={[isWide ? typography.display : typography.title, { color: colors.textStrong, lineHeight: isWide ? 34 : 30 }]} maxFontSizeMultiplier={1.3}>
           Lapor kerusakan kampus, lebih cepat.
         </Text>
         <Text style={[typography.body, { color: colors.textBody, marginTop: spacing.sm }]}>
@@ -115,7 +115,16 @@ export default function Login() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <StatusBar style="dark" />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={
+          Platform.OS === "ios"
+            ? "padding"
+            : Platform.OS === "android"
+              ? "height"
+              : undefined
+        }
+      >
         <ScrollView
           contentContainerStyle={{
             flexGrow: 1,
@@ -129,15 +138,18 @@ export default function Login() {
             maxWidth: 980,
             minHeight: isWide ? 560 : undefined,
             alignSelf: "center",
+            marginTop: isWide ? 0 : spacing.md,
             padding: isWide ? spacing.sm : 0,
             borderRadius: spacing.radiusHero,
             flexDirection: isWide ? "row" : "column",
             alignItems: "stretch",
+            elevation: isWide ? 2 : 0,
+            shadowOpacity: isWide ? 0.06 : 0,
           }}>
             {Hero}
-            <View style={{ width: isWide ? "56%" : "100%", justifyContent: "center", padding: isWide ? spacing.xxl : spacing.xl }}>
+            <View style={{ width: isWide ? "56%" : "100%", justifyContent: "center", padding: isWide ? spacing.xxl : spacing.base }}>
               <Text style={[typography.title, { color: colors.textStrong }]} maxFontSizeMultiplier={1.3}>Selamat Datang</Text>
-              <Text style={[typography.body, { color: colors.textBody, marginTop: spacing.xs, marginBottom: spacing.lg }]}>Silakan masuk ke akun Anda</Text>
+              <Text style={[typography.body, { color: colors.textBody, marginTop: spacing.xs, marginBottom: isWide ? spacing.lg : spacing.md }]}>Silakan masuk ke akun Anda</Text>
 
               <TextField
                 label="Email"

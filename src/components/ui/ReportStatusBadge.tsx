@@ -17,12 +17,25 @@ const statusAppearance: Record<
   ditolak: { label: "Ditolak", foreground: colors.errorText, background: colors.errorSurface, icon: "close-circle" },
 };
 
-export function ReportStatusBadge({ status }: { status: ReportStatus }) {
+export function ReportStatusBadge({
+  status,
+  compact = false,
+}: {
+  status: ReportStatus;
+  compact?: boolean;
+}) {
   const appearance = statusAppearance[status];
   return (
     <View style={{ minHeight: 28, flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: spacing.radiusBadge, backgroundColor: appearance.background }}>
       <Ionicons name={appearance.icon} size={16} color={appearance.foreground} />
-      <Text style={[typography.caption, { color: appearance.foreground }]} maxFontSizeMultiplier={1.3}>
+      <Text
+        style={[
+          typography.caption,
+          compact && { fontSize: 11, lineHeight: 15 },
+          { color: appearance.foreground },
+        ]}
+        maxFontSizeMultiplier={1.3}
+      >
         {appearance.label}
       </Text>
     </View>

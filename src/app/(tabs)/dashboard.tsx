@@ -1,8 +1,8 @@
 import React, { useCallback, useMemo, useState } from "react";
 import {
   Image,
+  Platform,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,6 +13,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { RoomList } from "../../components/RoomList";
 import { RoomCards } from "../../components/RoomCards";
 import { Banner } from "../../components/ui/Banner";
@@ -134,9 +135,10 @@ export default function Dashboard() {
   };
 
   return (
-    <SafeAreaView style={dashboardStyles.safeArea}>
+    <SafeAreaView edges={["top"]} style={dashboardStyles.safeArea}>
       <StatusBar style="light" />
       <ScrollView
+        style={dashboardStyles.scrollView}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -432,12 +434,13 @@ function RoomStatusCard({
 }
 
 const dashboardStyles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: colors.background },
+  safeArea: { flex: 1, backgroundColor: colors.primary800 },
+  scrollView: { backgroundColor: colors.background },
   header: {
     backgroundColor: colors.primary800,
     paddingHorizontal: spacing.screen,
-    paddingTop: spacing.base,
-    paddingBottom: spacing.xxl,
+    paddingTop: Platform.OS === "web" ? spacing.base : spacing.sm,
+    paddingBottom: Platform.OS === "web" ? spacing.xxl : spacing.xl,
     borderBottomLeftRadius: spacing.radiusHero,
     borderBottomRightRadius: spacing.radiusHero,
     gap: spacing.lg,

@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from "react";
 import {
+  Platform,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   Text,
   TextInput,
@@ -11,6 +11,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
 import { Banner } from "../components/ui/Banner";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -78,7 +79,10 @@ export default function LacakPelaporanScreen() {
   if (!isReady || !isAuthenticated) return null;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+    <SafeAreaView
+      edges={["top"]}
+      style={{ flex: 1, backgroundColor: colors.background }}
+    >
       <StatusBar style="dark" />
       <ScrollView
         contentContainerStyle={{ padding: spacing.screen, gap: spacing.md }}
@@ -88,9 +92,24 @@ export default function LacakPelaporanScreen() {
           <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Kembali" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
             <Ionicons name="chevron-back" size={24} color={colors.textStrong} />
           </TouchableOpacity>
-          <Text style={[typography.title, { color: colors.textStrong }]}>Lacak Pelaporan</Text>
+          <Text
+            style={[
+              Platform.OS === "web"
+                ? typography.title
+                : { ...typography.heading, fontSize: 16, lineHeight: 22 },
+              { color: colors.textStrong },
+            ]}
+          >
+            Lacak Pelaporan
+          </Text>
         </View>
-        <Text style={[typography.body, { color: colors.textBody }]}>
+        <Text
+          style={[
+            typography.body,
+            Platform.OS !== "web" && { fontSize: 13, lineHeight: 19 },
+            { color: colors.textBody },
+          ]}
+        >
           Cari dengan kode tiket. Tahapan yang belum tercapai akan ditandai Belum.
         </Text>
 
@@ -104,7 +123,11 @@ export default function LacakPelaporanScreen() {
             autoCapitalize="characters"
             autoCorrect={false}
             accessibilityLabel="Cari berdasarkan kode laporan"
-            style={[typography.body, { flex: 1, color: colors.textStrong }]}
+            style={[
+              typography.body,
+              Platform.OS !== "web" && { fontSize: 13, lineHeight: 19 },
+              { flex: 1, color: colors.textStrong },
+            ]}
             maxFontSizeMultiplier={1.3}
           />
           {search ? (
@@ -114,13 +137,29 @@ export default function LacakPelaporanScreen() {
           ) : null}
         </View>
 
-        {error ? <Banner variant="error" message={error} /> : null}
+        {error ? (
+          <Banner
+            variant="error"
+            message={error}
+            compact={Platform.OS !== "web"}
+          />
+        ) : null}
         {isLoading ? <Skeleton /> : null}
         {!isLoading && !error && reports.length === 0 ? (
-          <EmptyState title="Tidak ada laporan aktif" description="Laporan yang masih menunggu atau sedang ditangani akan muncul di sini." actionLabel="Buka Riwayat" onAction={() => router.push("/riwayat-pelaporan")} />
+          <EmptyState
+            title="Tidak ada laporan aktif"
+            description="Laporan yang masih menunggu atau sedang ditangani akan muncul di sini."
+            actionLabel="Buka Riwayat"
+            onAction={() => router.push("/riwayat-pelaporan")}
+            compact={Platform.OS !== "web"}
+          />
         ) : null}
         {!isLoading && !error && reports.length > 0 && visibleReports.length === 0 ? (
-          <EmptyState title="Kode tidak ditemukan" description="Periksa kembali kode laporan, lalu coba lagi." />
+          <EmptyState
+            title="Kode tidak ditemukan"
+            description="Periksa kembali kode laporan, lalu coba lagi."
+            compact={Platform.OS !== "web"}
+          />
         ) : null}
         {!isLoading ? visibleReports.map((report) => (
           <TouchableOpacity
@@ -132,14 +171,41 @@ export default function LacakPelaporanScreen() {
           >
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md }}>
               <View style={{ flex: 1, gap: spacing.xs }}>
-                <Text style={[typography.label, { color: colors.textStrong }]}>{report.ticket_code ?? "Kode belum tersedia"}</Text>
-                <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>
+                <Text
+                  style={[
+                    typography.label,
+                    Platform.OS !== "web" && {
+                      fontSize: 12,
+                      lineHeight: 16,
+                    },
+                    { color: colors.textStrong },
+                  ]}
+                >
+                  {report.ticket_code ?? "Kode belum tersedia"}
+                </Text>
+                <Text
+                  style={[
+                    typography.caption,
+                    Platform.OS !== "web" && {
+                      fontSize: 11,
+                      lineHeight: 15,
+                    },
+                    { color: colors.textMuted },
+                  ]}
+                  numberOfLines={1}
+                >
                   {report.room || report.location}{report.building ? ` · ${report.building}` : ""}
                 </Text>
               </View>
-              <ReportStatusBadge status={report.status ?? "dikirim"} />
+              <ReportStatusBadge
+                status={report.status ?? "dikirim"}
+                compact={Platform.OS !== "web"}
+              />
             </View>
-            <ReportProgress status={report.status ?? "dikirim"} />
+            <ReportProgress
+              status={report.status ?? "dikirim"}
+              compact={Platform.OS !== "web"}
+            />
           </TouchableOpacity>
         )) : null}
       </ScrollView>
