@@ -45,18 +45,24 @@ function TabIcon({
     return (
       <View
         style={{
-          minHeight: 40,
+          height: 42,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
+          alignSelf: "center",
           gap: 8,
-          paddingHorizontal: 12,
-          borderRadius: 20,
+          paddingHorizontal: 14,
+          borderRadius: 21,
           backgroundColor: colors.primary800,
         }}
       >
         <Ionicons name={name} size={20} color={colors.surface} />
-        <Text style={{ ...typography.caption, color: colors.surface }}>{label}</Text>
+        <Text
+          style={{ ...typography.caption, color: colors.surface }}
+          numberOfLines={1}
+        >
+          {label}
+        </Text>
       </View>
     );
   }
@@ -82,6 +88,7 @@ export default function TabLayout() {
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: false,
+        tabBarIconStyle: { width: "auto" },
         tabBarActiveTintColor: colors.primary600,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {

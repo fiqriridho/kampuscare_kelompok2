@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from "react";
 import {
   BackHandler,
-  Image,
+  FlatList,
   Platform,
   RefreshControl,
   SafeAreaView,
@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -99,11 +100,11 @@ export default function RiwayatPelaporanScreen() {
     return () => subscription.remove();
   }, [returnToDashboard, router]));
 
-  const refresh = async () => {
+  const refresh = useCallback(async () => {
     setIsRefreshing(true);
     await loadReports();
     setIsRefreshing(false);
-  };
+  }, [loadReports]);
 
   const visibleItems = useMemo(() => items.filter(({ report }) => {
     if (filter === "semua") return true;
@@ -113,15 +114,9 @@ export default function RiwayatPelaporanScreen() {
     return status === "selesai";
   }), [filter, items]);
 
-  if (!isReady || !isAuthenticated) return null;
-
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <StatusBar style="dark" />
-      <ScrollView
-        contentContainerStyle={{ padding: spacing.screen, gap: spacing.md }}
-        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={() => void refresh()} tintColor={colors.primary600} />}
-      >
+  const listHeader = useMemo(
+    () => (
+      <View style={{ gap: spacing.md }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
           <TouchableOpacity
             onPress={() =>
@@ -157,47 +152,82 @@ export default function RiwayatPelaporanScreen() {
 
         {error ? <Banner variant="error" message={error} /> : null}
         {isLoading ? <Skeleton /> : null}
-        {!isLoading && (!error || items.length > 0) && visibleItems.length === 0 ? (
-          <EmptyState
-            title="Belum ada laporan"
-            description="Laporan yang Anda kirim akan tampil di sini."
-            actionLabel="Buat Laporan"
-            onAction={() => router.push("/laporan-kerusakan")}
+      </View>
+    ),
+    [error, filter, isLoading, returnToDashboard, router]
+  );
+
+  const listEmpty = useMemo(() => {
+    if (isLoading || (error && items.length === 0)) return null;
+    return (
+      <EmptyState
+        title="Belum ada laporan"
+        description="Laporan yang Anda kirim akan tampil di sini."
+        actionLabel="Buat Laporan"
+        onAction={() => router.push("/laporan-kerusakan")}
+      />
+    );
+  }, [error, isLoading, items.length, router]);
+
+  const renderReportItem = useCallback(
+    ({ item: { report, imageUrl } }: { item: ReportListItem }) => (
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={`Buka laporan ${report.ticket_code ?? report.id}`}
+        onPress={() => router.push({ pathname: "/detail-laporan", params: { id: report.id } })}
+        style={{ flexDirection: "row", gap: spacing.md, padding: spacing.md, borderRadius: spacing.radiusPanel, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}
+      >
+        {imageUrl ? (
+          <Image
+            source={{ uri: imageUrl }}
+            style={{ width: 64, height: 64, borderRadius: spacing.radiusControl, backgroundColor: colors.border }}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            accessibilityLabel="Foto laporan"
           />
-        ) : null}
-        {!isLoading ? visibleItems.map(({ report, imageUrl }) => (
-          <TouchableOpacity
-            key={report.id}
-            accessibilityRole="button"
-            accessibilityLabel={`Buka laporan ${report.ticket_code ?? report.id}`}
-            onPress={() => router.push({ pathname: "/detail-laporan", params: { id: report.id } })}
-            style={{ flexDirection: "row", gap: spacing.md, padding: spacing.md, borderRadius: spacing.radiusPanel, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}
-          >
-            {imageUrl ? (
-              <Image source={{ uri: imageUrl }} style={{ width: 64, height: 64, borderRadius: spacing.radiusControl, backgroundColor: colors.border }} accessibilityLabel="Foto laporan" />
-            ) : (
-              <View style={{ width: 64, height: 64, alignItems: "center", justifyContent: "center", borderRadius: spacing.radiusControl, backgroundColor: colors.primary100 }}>
-                <Ionicons name="construct-outline" size={24} color={colors.primary800} />
-              </View>
-            )}
-            <View style={{ flex: 1, gap: spacing.xs }}>
-              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm }}>
-                <Text style={[typography.label, { flex: 1, color: colors.textStrong }]} numberOfLines={1}>
-                  {report.room || report.location}
-                  {report.building ? `, ${report.building}` : ""}
-                </Text>
-                <ReportStatusBadge status={(report.status ?? "dikirim") as ReportStatus} />
-              </View>
-              <Text style={[typography.caption, { color: colors.primary800 }]} numberOfLines={1}>
-                {report.damage_type ?? "Kerusakan fasilitas"}
-              </Text>
-              <Text style={[typography.caption, { color: colors.textMuted }]}>
-                {report.ticket_code ?? "Kode lokal belum tersedia"} · {formatDate(report.created_at)}
-              </Text>
-            </View>
-          </TouchableOpacity>
-        )) : null}
-      </ScrollView>
+        ) : (
+          <View style={{ width: 64, height: 64, alignItems: "center", justifyContent: "center", borderRadius: spacing.radiusControl, backgroundColor: colors.primary100 }}>
+            <Ionicons name="construct-outline" size={24} color={colors.primary800} />
+          </View>
+        )}
+        <View style={{ flex: 1, gap: spacing.xs }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm }}>
+            <Text style={[typography.label, { flex: 1, color: colors.textStrong }]} numberOfLines={1}>
+              {report.room || report.location}
+              {report.building ? `, ${report.building}` : ""}
+            </Text>
+            <ReportStatusBadge status={(report.status ?? "dikirim") as ReportStatus} />
+          </View>
+          <Text style={[typography.caption, { color: colors.primary800 }]} numberOfLines={1}>
+            {report.damage_type ?? "Kerusakan fasilitas"}
+          </Text>
+          <Text style={[typography.caption, { color: colors.textMuted }]}>
+            {report.ticket_code ?? "Kode lokal belum tersedia"} · {formatDate(report.created_at)}
+          </Text>
+        </View>
+      </TouchableOpacity>
+    ),
+    [router]
+  );
+
+  if (!isReady || !isAuthenticated) return null;
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+      <StatusBar style="dark" />
+      <FlatList
+        data={isLoading ? [] : visibleItems}
+        keyExtractor={(item) => item.report.id}
+        renderItem={renderReportItem}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={listEmpty ?? undefined}
+        contentContainerStyle={{ padding: spacing.screen, gap: spacing.md }}
+        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={() => void refresh()} tintColor={colors.primary600} />}
+        initialNumToRender={6}
+        maxToRenderPerBatch={5}
+        windowSize={5}
+        removeClippedSubviews={true}
+      />
     </SafeAreaView>
   );
 }

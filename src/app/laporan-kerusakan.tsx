@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Image,
   KeyboardAvoidingView,
   Platform,
   SafeAreaView,
@@ -13,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { Image } from "expo-image";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { File as ExpoFile } from "expo-file-system";
@@ -62,6 +62,7 @@ export default function LaporanKerusakanScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPickingDocument, setIsPickingDocument] = useState(false);
   const [isPickingPhoto, setIsPickingPhoto] = useState(false);
+  const [descriptionText, setDescriptionText] = useState(draft.description);
   const [errors, setErrors] = useState<FormErrors>({});
 
   useEffect(() => {
@@ -180,7 +181,7 @@ export default function LaporanKerusakanScreen() {
     if (!draft.severity) {
       nextErrors.severity = "Pilih tingkat keparahan.";
     }
-    if (draft.description.trim().length < 10) {
+    if (descriptionText.trim().length < 10) {
       nextErrors.description = "Deskripsi minimal 10 karakter.";
     }
     if (draft.photoUris.length === 0) {
@@ -200,6 +201,7 @@ export default function LaporanKerusakanScreen() {
       return;
     }
 
+    updateDraft({ description: descriptionText });
     setIsSubmitting(true);
     try {
       await localReportService.saveReport({
@@ -207,13 +209,14 @@ export default function LaporanKerusakanScreen() {
         room: draft.room.trim(),
         damageType: draft.damageType,
         severity: draft.severity,
-        description: draft.description.trim(),
+        description: descriptionText.trim(),
         photoUris: draft.photoUris,
         document: draft.document,
         userId,
       });
 
       clearDraft();
+      setDescriptionText("");
       router.replace({
         pathname: "/riwayat-pelaporan",
         params: { afterSubmit: "1" },
@@ -347,11 +350,12 @@ export default function LaporanKerusakanScreen() {
                   placeholderTextColor={colors.textMuted}
                   multiline
                   numberOfLines={4}
-                  value={draft.description}
-                  onChangeText={(description) => {
-                    updateDraft({ description });
+                  value={descriptionText}
+                  onChangeText={(text) => {
+                    setDescriptionText(text);
                     setFieldError("description");
                   }}
+                  onBlur={() => updateDraft({ description: descriptionText })}
                   editable={!isSubmitting}
                   maxLength={2000}
                 />
@@ -378,6 +382,8 @@ export default function LaporanKerusakanScreen() {
                         <Image
                           source={{ uri }}
                           style={formStyles.thumbnail}
+                          contentFit="cover"
+                          cachePolicy="memory-disk"
                           accessibilityLabel={`Foto kerusakan ${index + 1}`}
                         />
                         <TouchableOpacity

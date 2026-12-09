@@ -28,6 +28,10 @@ const createTicketCode = (id: string) =>
 
 const normalizeLocalReport = (report: FacilityReportRow): FacilityReportRow => ({
   ...report,
+  photo_urls:
+    Platform.OS === "web"
+      ? report.photo_urls
+      : report.photo_urls.filter((uri) => !uri.startsWith("data:")),
   status: report.status ?? "dikirim",
   ticket_code: report.ticket_code ?? createTicketCode(report.id),
 });
@@ -198,6 +202,11 @@ const saveNativeReport = async (
     reportDirectory.create({ intermediates: true, idempotent: true });
     const photoUrls: string[] = [];
     for (const [index, uri] of input.photoUris.entries()) {
+      if (uri.startsWith("data:")) {
+        throw new Error(
+          "Format foto harus berupa URI file lokal, bukan string base64."
+        );
+      }
       const photoFile = new File(uri);
       const destination = new File(reportDirectory, `foto-${index + 1}.jpg`);
       await photoFile.copy(destination);
