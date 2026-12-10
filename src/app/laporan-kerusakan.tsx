@@ -17,6 +17,7 @@ import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { File as ExpoFile } from "expo-file-system";
 import * as Location from "expo-location";
+// import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
@@ -225,6 +226,12 @@ export default function LaporanKerusakanScreen() {
     }
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
+    // setErrors(nextErrors);
+    // const isValid = Object.keys(nextErrors).length === 0;
+    // if (!isValid && Platform.OS !== "web") {
+    //   void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    // }
+    // return isValid;
   };
 
   const handleSubmit = async () => {
