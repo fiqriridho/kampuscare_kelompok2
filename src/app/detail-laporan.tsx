@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from "react";
 import {
+  Alert,
   Linking,
   ScrollView,
   Text,
@@ -7,6 +8,7 @@ import {
   View,
 } from "react-native";
 import { Image } from "expo-image";
+import * as Sharing from "expo-sharing";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -146,6 +148,30 @@ export default function DetailLaporanScreen() {
                 <ReportStatusBadge status={currentStatus} />
               </View>
               <Text style={[typography.caption, { color: colors.textMuted }]}>{formatDateTime(report.created_at)}</Text>
+              <TouchableOpacity
+                onPress={() => {
+                  const fileUri = details.photoUrls[0] ?? report.document_url;
+                  if (!fileUri) {
+                    Alert.alert("Tidak ada lampiran", "Laporan ini tidak memiliki foto atau dokumen untuk dibagikan.");
+                    return;
+                  }
+                  void Sharing.isAvailableAsync().then((available) => {
+                    if (!available) {
+                      Alert.alert("Tidak didukung", "Fitur berbagi tidak tersedia di perangkat ini.");
+                      return;
+                    }
+                    return Sharing.shareAsync(fileUri, {
+                      dialogTitle: `Bagikan Laporan ${report.ticket_code ?? ""}`,
+                    });
+                  });
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Bagikan laporan"
+                style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, borderRadius: spacing.radiusControl, backgroundColor: colors.primary50 }}
+              >
+                <Ionicons name="share-social-outline" size={18} color={colors.primary800} />
+                <Text style={[typography.label, { color: colors.primary800 }]}>Bagikan Laporan</Text>
+              </TouchableOpacity>
             </Card>
 
             {details.photoUrls.length ? (

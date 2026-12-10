@@ -207,6 +207,10 @@ const saveNativeReport = async (
           "Format foto harus berupa URI file lokal, bukan string base64."
         );
       }
+      if (uri.startsWith(Paths.document.uri)) {
+        photoUrls.push(uri);
+        continue;
+      }
       const photoFile = new File(uri);
       const destination = new File(reportDirectory, `foto-${index + 1}.jpg`);
       await photoFile.copy(destination);
