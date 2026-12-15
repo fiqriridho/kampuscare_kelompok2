@@ -1,15 +1,19 @@
-const mysql = require("mysql2/promise");
-require("dotenv").config();
+const { Pool } = require('pg');
+const { DATABASE_URL } = require('./env');
 
-const pool = mysql.createPool({
-  host: process.env.DB_HOST || "127.0.0.1",
-  port: Number(process.env.DB_PORT || 3306),
-  user: process.env.DB_USER || "root",
-  password: process.env.DB_PASSWORD || "",
-  database: process.env.DB_NAME || "kampus_care",
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
+const isLocalDb =
+  DATABASE_URL.includes('localhost') || DATABASE_URL.includes('127.0.0.1');
+
+const pool = new Pool({
+  connectionString: DATABASE_URL,
+  ssl: isLocalDb ? false : { rejectUnauthorized: false },
+  max: 10,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 10000,
+});
+
+pool.on('error', (err) => {
+  console.error('[Database Pool Error]', err.message);
 });
 
 module.exports = pool;

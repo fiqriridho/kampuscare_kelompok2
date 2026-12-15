@@ -68,7 +68,7 @@ router.post("/register", async (req, res) => {
       },
     });
   } catch (error) {
-    if (error.code === "ER_DUP_ENTRY") {
+    if (error.code === "ER_DUP_ENTRY" || error.code === "23505") {
       return res.status(409).json({ error: "Email atau NIM sudah terdaftar" });
     }
     console.error("Register error:", error.message);

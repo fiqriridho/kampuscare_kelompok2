@@ -1,20 +1,4 @@
-const bcrypt = require('bcryptjs');
 const db = require('../config/database');
-
-const USERS = [
-  {
-    id: 1,
-    email: 'mahasiswa@kampuscare.ac.id',
-    password: bcrypt.hashSync('password123', 10),
-    profile: {
-      name: 'Budi Santoso',
-      nim: '2024103701100XX',
-      major: 'Teknik Informatika',
-      email: 'mahasiswa@kampuscare.ac.id',
-      avatar: 'https://ui-avatars.com/api/?name=Budi+Santoso&background=4F46E5&color=fff&size=200',
-    },
-  },
-];
 
 async function findUserByEmail(email) {
   if (!email || typeof email !== 'string') {
@@ -22,12 +6,12 @@ async function findUserByEmail(email) {
   }
 
   const normalized = email.trim().toLowerCase();
-  const [rows] = await db.execute(
+  const { rows } = await db.query(
     `SELECT id, name, nim, email, password_hash, major, avatar_url, role
      FROM users
-     WHERE LOWER(email) = ?
+     WHERE LOWER(email) = $1
      LIMIT 1`,
-    [normalized],
+    [normalized]
   );
 
   if (rows.length === 0) {
@@ -54,30 +38,34 @@ async function findUserByEmail(email) {
 }
 
 async function emailOrNimExists(email, nim) {
-  const [rows] = await db.execute(
-    `SELECT id FROM users WHERE LOWER(email) = ? OR nim = ? LIMIT 1`,
-    [email, nim],
+  const { rows } = await db.query(
+    `SELECT id FROM users WHERE LOWER(email) = $1 OR nim = $2 LIMIT 1`,
+    [email, nim]
   );
 
   return rows.length > 0;
 }
 
 async function createUser({ name, nim, email, passwordHash, major, avatarUrl }) {
-  const [result] = await db.execute(
+  const { rows } = await db.query(
     `INSERT INTO users (name, nim, email, password_hash, major, avatar_url, role)
-     VALUES (?, ?, ?, ?, ?, ?, 'mahasiswa')`,
-    [name, nim, email, passwordHash, major, avatarUrl],
+     VALUES ($1, $2, $3, $4, $5, $6, 'mahasiswa')
+     RETURNING id, name, nim, email, major, avatar_url, role`,
+    [name, nim, email, passwordHash, major, avatarUrl]
   );
 
+  const created = rows[0];
+
   return {
-    id: result.insertId,
+    id: created.id,
     profile: {
-      name,
-      nim,
-      major,
-      email,
-      avatar: avatarUrl,
-      role: 'mahasiswa',
+      id: created.id,
+      name: created.name,
+      nim: created.nim,
+      major: created.major,
+      email: created.email,
+      avatar: created.avatar_url,
+      role: created.role,
     },
   };
 }

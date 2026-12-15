@@ -1,15 +1,16 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
-const { PORT } = require('./src/config/env');
+const { PORT, NODE_ENV, ALLOWED_ORIGINS } = require('./src/config/env');
 const authRoutes = require('./src/routes/auth');
 const roomsRoutes = require('./src/routes/rooms');
 const reportsRoutes = require('./src/routes/reports');
 
 const app = express();
 
-// Allowed Origins for CORS (Expo Web, mobile, curl)
-const allowedOrigins = [
+app.set('trust proxy', 1);
+
+const defaultDevOrigins = [
   'http://localhost:8081',
   'http://localhost:19006',
   'http://localhost:19000',
@@ -18,13 +19,16 @@ const allowedOrigins = [
   'http://127.0.0.1:19000',
 ];
 
+const allowedOrigins = new Set([...defaultDevOrigins, ...ALLOWED_ORIGINS]);
+
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
+      // Mobile native (React Native / Android / iOS), curl, dan test runner tidak mengirim Origin
+      if (!origin || allowedOrigins.has(origin) || NODE_ENV !== 'production') {
         return callback(null, true);
       }
-      return callback(null, true);
+      return callback(new Error('Origin tidak diizinkan oleh kebijakan CORS'));
     },
     credentials: true,
   })
@@ -32,10 +36,8 @@ app.use(
 
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ extended: true }));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// Static serving untuk foto laporan (tidak perlu auth — UUID acak sudah cukup aman)
-// URL format: http://<host>:3000/uploads/reports/<filename>
+// Static fallback untuk file upload lokal saat Storage cloud tidak dikonfigurasi
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Public health check
@@ -47,7 +49,7 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Auth routes (POST /api/auth/login, GET /api/auth/me, POST /api/auth/logout)
+// Auth routes (POST /api/auth/register, POST /api/auth/login, GET /api/auth/me, POST /api/auth/logout)
 app.use('/api/auth', authRoutes);
 
 // Protected rooms route (GET /api/rooms)
@@ -61,7 +63,7 @@ app.use((req, res) => {
   res.status(404).json({ error: 'Endpoint tidak ditemukan' });
 });
 
-// Global error handler
+// Global error handler (tidak membocorkan detail stack/query internal pada error 500)
 app.use((err, req, res, next) => {
   console.error('[Backend Error]', {
     method: req.method,
@@ -80,14 +82,19 @@ app.use((err, req, res, next) => {
     return res.status(400).json({ error: err.message });
   }
 
+  if (err?.message === 'Origin tidak diizinkan oleh kebijakan CORS') {
+    return res.status(403).json({ error: err.message });
+  }
+
   return res.status(500).json({
-    error: err?.message || 'Terjadi kesalahan internal server',
+    error: 'Terjadi kesalahan internal server',
   });
 });
 
-// Start server
-app.listen(PORT, () => {
-  console.log(`Server berjalan di port ${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Server berjalan di port ${PORT}`);
+  });
+}
 
 module.exports = app;
