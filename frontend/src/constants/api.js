@@ -71,6 +71,26 @@ export const getApiBaseUrl = () => {
 };
 
 /**
+ * Mengubah path relatif (/uploads/...) menjadi URL penuh berdasarkan baseUrl backend,
+ * sekaligus mempertahankan URL penuh (https://...supabase.co/storage/...) atau URI lokal.
+ */
+export const resolveAssetUrl = (url, baseUrl = getApiBaseUrl()) => {
+  if (!url || typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  if (
+    /^https?:\/\//i.test(trimmed) ||
+    trimmed.startsWith('file://') ||
+    trimmed.startsWith('content://') ||
+    trimmed.startsWith('data:')
+  ) {
+    return trimmed;
+  }
+  const cleanBase = (baseUrl || getApiBaseUrl()).replace(/\/+$/, '');
+  return `${cleanBase}${trimmed.startsWith('/') ? '' : '/'}${trimmed}`;
+};
+
+/**
  * Daftar Endpoint REST API Backend KampusCare
  */
 export const API_ENDPOINTS = {

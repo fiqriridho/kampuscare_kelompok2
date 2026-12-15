@@ -14,7 +14,7 @@ import {
   Platform,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { getApiBaseUrl, API_ENDPOINTS } from '../constants/api';
+import { getApiBaseUrl, resolveAssetUrl, API_ENDPOINTS } from '../constants/api';
 import ReportFilterTabs from '../components/ReportFilterTabs';
 
 // Format tanggal ramah pengguna
@@ -68,10 +68,8 @@ const ReportListItem = React.memo(function ReportListItem({
   onProcessReport,
 }) {
   const badge = getBadgeStyle(item.status);
-  const damagePhotoFullUrl = item.photo_url ? `${baseUrl}${item.photo_url}` : null;
-  const evidencePhotoFullUrl = item.evidence_photo_url
-    ? `${baseUrl}${item.evidence_photo_url}`
-    : null;
+  const damagePhotoFullUrl = resolveAssetUrl(item.photo_url, baseUrl);
+  const evidencePhotoFullUrl = resolveAssetUrl(item.evidence_photo_url, baseUrl);
 
   return (
     <View style={styles.card}>
@@ -478,7 +476,7 @@ export default function ReportsScreen({
               <View style={styles.modalPreviewContainer}>
                 <Image
                   source={{
-                    uri: `${getApiBaseUrl()}${selectedReport.evidence_photo_url}`,
+                    uri: resolveAssetUrl(selectedReport.evidence_photo_url),
                   }}
                   style={styles.modalPreviewImage}
                   resizeMode="cover"

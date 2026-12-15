@@ -10,7 +10,7 @@ import {
   TextInput,
   Switch,
 } from 'react-native';
-import { getApiBaseUrl } from '../constants/api';
+import { getApiBaseUrl, resolveAssetUrl } from '../constants/api';
 import { useAppState } from '../context/AppStateContext';
 
 let ProfileMapView = null;
@@ -22,8 +22,9 @@ if (Platform.OS !== 'web') {
 }
 
 const ProfileHistoryItem = React.memo(function ProfileHistoryItem({ item, baseUrl }) {
-  const photoSource = item.photo_url
-    ? { uri: `${baseUrl}${item.photo_url}` }
+  const resolvedPhotoUrl = resolveAssetUrl(item.photo_url, baseUrl);
+  const photoSource = resolvedPhotoUrl
+    ? { uri: resolvedPhotoUrl }
     : item.photoUri
     ? { uri: item.photoUri }
     : null;
