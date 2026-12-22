@@ -52,6 +52,9 @@ export default function LoginForm({
         onPress={handleLogin}
         disabled={isSubmitting}
         activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel="Masuk ke KampusCare"
+        accessibilityState={{ disabled: isSubmitting, busy: isSubmitting }}
       >
         {isSubmitting ? (
           <ActivityIndicator color="#FFFFFF" />
@@ -70,12 +73,16 @@ export default function LoginForm({
             <TouchableOpacity
               style={styles.demoRoleButton}
               onPress={() => handleFillDemoAccount?.('mahasiswa')}
+              accessibilityRole="button"
+              accessibilityLabel="Isi kredensial demo akun Mahasiswa"
             >
               <Text style={styles.demoRoleButtonText}>🎓 Akun Mahasiswa</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.demoRoleButton, styles.demoAdminButton]}
               onPress={() => handleFillDemoAccount?.('admin')}
+              accessibilityRole="button"
+              accessibilityLabel="Isi kredensial demo akun Admin"
             >
               <Text style={styles.demoRoleButtonText}>🛠️ Akun Admin</Text>
             </TouchableOpacity>

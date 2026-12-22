@@ -67,7 +67,12 @@ export default function ReportDetailScreen({ reportId, onBack }) {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.innerWrapper}>
-        <TouchableOpacity onPress={onBack} style={styles.backButton}>
+        <TouchableOpacity
+          onPress={onBack}
+          style={styles.backButton}
+          accessibilityRole="button"
+          accessibilityLabel="Kembali ke Home"
+        >
           <Text style={[styles.backButtonText, { color: colors.accent }]}>‹ Kembali ke Home</Text>
         </TouchableOpacity>
 
@@ -84,6 +89,8 @@ export default function ReportDetailScreen({ reportId, onBack }) {
             <TouchableOpacity
               onPress={loadReport}
               style={[styles.retryButton, { backgroundColor: colors.accent }]}
+              accessibilityRole="button"
+              accessibilityLabel="Coba muat ulang detail laporan"
             >
               <Text style={[styles.retryButtonText, { color: colors.onAccent }]}>Coba Lagi</Text>
             </TouchableOpacity>

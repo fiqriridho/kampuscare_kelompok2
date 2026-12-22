@@ -58,6 +58,8 @@ router.get('/', authMiddleware, async (req, res, next) => {
     const reports = await getAllReports({
       status: req.query.status,
       userId: isAdmin ? undefined : req.user?.userId,
+      limit: req.query.limit,
+      offset: req.query.offset,
     });
     return res.json({ data: reports });
   } catch (error) {

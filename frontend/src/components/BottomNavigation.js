@@ -23,6 +23,9 @@ function BottomNavigation({ activeTab, setActiveTab, userRole = 'mahasiswa' }) {
       <TouchableOpacity
         style={styles.navItem}
         onPress={() => setActiveTab('Home')}
+        accessibilityRole="tab"
+        accessibilityLabel="Beranda"
+        accessibilityState={{ selected: activeTab === 'Home' }}
       >
         <Text style={[styles.navIcon, activeTab === 'Home' && styles.activeNavIcon]}>🏠</Text>
         <Text
@@ -40,6 +43,9 @@ function BottomNavigation({ activeTab, setActiveTab, userRole = 'mahasiswa' }) {
         style={styles.navItemCamera}
         onPress={() => setActiveTab('Camera')}
         activeOpacity={0.85}
+        accessibilityRole="tab"
+        accessibilityLabel="Kamera Lapor Kerusakan"
+        accessibilityState={{ selected: activeTab === 'Camera' }}
       >
         <View style={[styles.cameraNavCircle, { backgroundColor: colors.accent }]}>
           <Text style={styles.cameraNavIcon}>📷</Text>
@@ -60,6 +66,9 @@ function BottomNavigation({ activeTab, setActiveTab, userRole = 'mahasiswa' }) {
         <TouchableOpacity
           style={styles.navItem}
           onPress={() => setActiveTab('Reports')}
+          accessibilityRole="tab"
+          accessibilityLabel="Tugas Perbaikan"
+          accessibilityState={{ selected: activeTab === 'Reports' }}
         >
           <Text style={[styles.navIcon, activeTab === 'Reports' && styles.activeNavIcon]}>🔧</Text>
           <Text
@@ -78,6 +87,9 @@ function BottomNavigation({ activeTab, setActiveTab, userRole = 'mahasiswa' }) {
       <TouchableOpacity
         style={styles.navItem}
         onPress={() => setActiveTab('Profile')}
+        accessibilityRole="tab"
+        accessibilityLabel="Profil"
+        accessibilityState={{ selected: activeTab === 'Profile' }}
       >
         <Text style={[styles.navIcon, activeTab === 'Profile' && styles.activeNavIcon]}>👤</Text>
         <Text

@@ -137,6 +137,9 @@ export default function AuthScreen({
                       setAuthSuccess('');
                     }}
                     activeOpacity={0.8}
+                    accessibilityRole="tab"
+                    accessibilityLabel="Tab Masuk Login"
+                    accessibilityState={{ selected: authMode === 'login' }}
                   >
                     <Text
                       style={[
@@ -159,6 +162,9 @@ export default function AuthScreen({
                       setAuthSuccess('');
                     }}
                     activeOpacity={0.8}
+                    accessibilityRole="tab"
+                    accessibilityLabel="Tab Daftar Akun"
+                    accessibilityState={{ selected: authMode === 'register' }}
                   >
                     <Text
                       style={[
@@ -253,6 +259,9 @@ export default function AuthScreen({
                     setAuthSuccess('');
                   }}
                   activeOpacity={0.8}
+                  accessibilityRole="tab"
+                  accessibilityLabel="Tab Masuk Login"
+                  accessibilityState={{ selected: authMode === 'login' }}
                 >
                   <Text
                     style={[
@@ -275,6 +284,9 @@ export default function AuthScreen({
                     setAuthSuccess('');
                   }}
                   activeOpacity={0.8}
+                  accessibilityRole="tab"
+                  accessibilityLabel="Tab Daftar Akun"
+                  accessibilityState={{ selected: authMode === 'register' }}
                 >
                   <Text
                     style={[

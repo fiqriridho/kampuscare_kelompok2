@@ -80,7 +80,7 @@ async function createReport(report) {
 
 async function getAllReports(filter = {}) {
   const options = typeof filter === 'string' ? { status: filter } : filter || {};
-  const { status, userId } = options;
+  const { status, userId, limit, offset } = options;
 
   const conditions = [];
   const params = [];
@@ -97,12 +97,26 @@ async function getAllReports(filter = {}) {
 
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
+  let paginationClause = '';
+  const parsedLimit = Number(limit);
+  const parsedOffset = Number(offset);
+  if (Number.isInteger(parsedLimit) && parsedLimit > 0) {
+    const safeLimit = Math.min(parsedLimit, 100);
+    params.push(safeLimit);
+    paginationClause += ` LIMIT $${params.length}`;
+
+    if (Number.isInteger(parsedOffset) && parsedOffset >= 0) {
+      params.push(parsedOffset);
+      paginationClause += ` OFFSET $${params.length}`;
+    }
+  }
+
   const { rows } = await db.query(
     `SELECT r.*, c.name AS classroom_name
      FROM reports r
      LEFT JOIN classrooms c ON r.classroom_id = c.id
      ${whereClause}
-     ORDER BY r.created_at DESC, r.id DESC`,
+     ORDER BY r.created_at DESC, r.id DESC${paginationClause}`,
     params
   );
 

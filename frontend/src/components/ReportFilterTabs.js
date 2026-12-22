@@ -34,6 +34,9 @@ function ReportFilterTabs({ activeFilter, onSelectFilter, counts = {} }) {
               ]}
               onPress={() => onSelectFilter(item.key)}
               activeOpacity={0.7}
+              accessibilityRole="tab"
+              accessibilityLabel={`Filter ${item.label}${typeof count === 'number' ? `, ${count} laporan` : ''}`}
+              accessibilityState={{ selected: isActive }}
             >
               <Text
                 style={[

@@ -111,6 +111,8 @@ const ReportListItem = React.memo(function ReportListItem({
             style={styles.photoThumbButton}
             onPress={() => onPreviewPhoto('Foto Kerusakan Awal', damagePhotoFullUrl)}
             activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={`Lihat foto kerusakan untuk ${item.title}`}
           >
             <Image
               source={{ uri: damagePhotoFullUrl }}
@@ -142,6 +144,8 @@ const ReportListItem = React.memo(function ReportListItem({
             style={styles.photoThumbButton}
             onPress={() => onPreviewPhoto('Foto Bukti Perbaikan (Admin)', evidencePhotoFullUrl)}
             activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={`Lihat foto bukti perbaikan untuk ${item.title}`}
           >
             <Image
               source={{ uri: evidencePhotoFullUrl }}
@@ -159,6 +163,8 @@ const ReportListItem = React.memo(function ReportListItem({
           <TouchableOpacity
             style={styles.uploadEvidencePrompt}
             onPress={() => onOpenEvidenceModal(item)}
+            accessibilityRole="button"
+            accessibilityLabel={`Tambah foto bukti untuk ${item.title}`}
           >
             <Text style={styles.uploadEvidencePromptIcon}>📷</Text>
             <Text style={styles.uploadEvidencePromptText}>+ Tambah Bukti</Text>
@@ -178,6 +184,8 @@ const ReportListItem = React.memo(function ReportListItem({
             style={[styles.actionButton, styles.processButton]}
             onPress={() => onProcessReport(item)}
             activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={`Proses laporan ${item.title}`}
           >
             <Text style={styles.actionButtonText}>⚙️ Proses Laporan</Text>
           </TouchableOpacity>
@@ -188,6 +196,8 @@ const ReportListItem = React.memo(function ReportListItem({
             style={[styles.actionButton, styles.completeButton]}
             onPress={() => onOpenEvidenceModal(item)}
             activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={`Tandai selesai laporan ${item.title}`}
           >
             <Text style={styles.actionButtonText}>
               {item.evidence_photo_url ? '✓ Tandai Selesai' : '📸 Upload Bukti & Selesai'}
@@ -231,6 +241,10 @@ export default function ReportsScreen({
   const [previewPhotoUrl, setPreviewPhotoUrl] = useState(null);
   const [previewTitle, setPreviewTitle] = useState('');
 
+  // Pagination bertahap pada FlatList (10 item per halaman)
+  const PAGE_SIZE = 10;
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
   // Hitung jumlah per status
   const statusCounts = useMemo(() => {
     const counts = { semua: reports.length, menunggu: 0, diproses: 0, selesai: 0 };
@@ -252,6 +266,27 @@ export default function ReportsScreen({
       (r) => (r.status || '').toLowerCase() === filterStatus.toLowerCase()
     );
   }, [reports, filterStatus]);
+
+  const displayedReports = useMemo(
+    () => filteredReports.slice(0, visibleCount),
+    [filteredReports, visibleCount]
+  );
+
+  const hasMoreReports = displayedReports.length < filteredReports.length;
+
+  const handleLoadMore = useCallback(() => {
+    if (hasMoreReports) {
+      setVisibleCount((prev) => prev + PAGE_SIZE);
+    }
+  }, [hasMoreReports]);
+
+  const handleSelectFilter = useCallback(
+    (status) => {
+      setVisibleCount(PAGE_SIZE);
+      setFilterStatus?.(status);
+    },
+    [setFilterStatus]
+  );
 
   const baseUrl = useMemo(() => getApiBaseUrl(), []);
 
@@ -409,6 +444,8 @@ export default function ReportsScreen({
           style={[styles.refreshIconBtn, { backgroundColor: colors.surfaceAlt }]}
           onPress={handleRefresh}
           activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Muat ulang daftar tugas perbaikan"
         >
           <Text style={{ fontSize: 20 }}>🔄</Text>
         </TouchableOpacity>
@@ -417,7 +454,7 @@ export default function ReportsScreen({
       {/* Filter Tabs (Semua, Menunggu, Diproses, Selesai) */}
       <ReportFilterTabs
         activeFilter={filterStatus}
-        onSelectFilter={setFilterStatus}
+        onSelectFilter={handleSelectFilter}
         counts={statusCounts}
       />
 
@@ -434,13 +471,18 @@ export default function ReportsScreen({
           <Text style={styles.errorIcon}>⚠️</Text>
           <Text style={styles.errorTitle}>Gagal Memuat Laporan</Text>
           <Text style={styles.errorMessage}>{reportsError}</Text>
-          <TouchableOpacity style={styles.retryBtn} onPress={handleRefresh}>
+          <TouchableOpacity
+            style={styles.retryBtn}
+            onPress={handleRefresh}
+            accessibilityRole="button"
+            accessibilityLabel="Muat ulang laporan"
+          >
             <Text style={styles.retryBtnText}>Muat Ulang</Text>
           </TouchableOpacity>
         </View>
       ) : (
         <FlatList
-          data={filteredReports}
+          data={displayedReports}
           keyExtractor={reportKeyExtractor}
           renderItem={renderReportItem}
           contentContainerStyle={styles.listContent}
@@ -449,6 +491,25 @@ export default function ReportsScreen({
           maxToRenderPerBatch={6}
           windowSize={5}
           removeClippedSubviews={Platform.OS === 'android'}
+          onEndReached={handleLoadMore}
+          onEndReachedThreshold={0.4}
+          ListFooterComponent={
+            hasMoreReports ? (
+              <TouchableOpacity
+                style={[
+                  styles.emptyRetryBtn,
+                  { backgroundColor: colors.surfaceAlt, alignSelf: 'center', marginBottom: 16 },
+                ]}
+                onPress={handleLoadMore}
+                accessibilityRole="button"
+                accessibilityLabel="Muat laporan lebih banyak"
+              >
+                <Text style={[styles.emptyRetryBtnText, { color: colors.accent }]}>
+                  Muat Lebih Banyak ({filteredReports.length - displayedReports.length} tersisa)
+                </Text>
+              </TouchableOpacity>
+            ) : null
+          }
           refreshControl={
             <RefreshControl
               refreshing={isRefreshing}

@@ -107,6 +107,9 @@ export default function RegisterForm({
         onPress={handleRegister}
         disabled={isSubmitting}
         activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel="Daftar Sekarang"
+        accessibilityState={{ disabled: isSubmitting, busy: isSubmitting }}
       >
         {isSubmitting ? (
           <ActivityIndicator color="#FFFFFF" />

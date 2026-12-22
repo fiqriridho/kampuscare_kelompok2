@@ -26,17 +26,17 @@
 | Backend core syntax check | ✅ Pass | `node --check` lolos untuk seluruh file `.js` di `backend/` |
 | `npm run lint` + `npx tsc --noEmit` (frontend) | ✅ Pass | ESLint (`eslint-config-expo`) 0 error; peringatan `react-hooks/set-state-in-effect` & `preserve-manual-memoization` dibiarkan sebagai warning (pola fetch-on-mount lama); `tsc` exit 0 |
 | Bundle Android release bersih dari info debug | ✅ Pass | `expo export --platform android` → tidak ada `admin123`, `password123`, `App Lifecycle Monitor`, `krs.umm.ac.id` |
-| Push notification remote | ⚠️ Dinonaktifkan | Backend belum punya `/api/push/token`, `projectId`/FCM belum ada. Hanya notifikasi lokal (`prepareLocalNotifications`) yang aktif |
+| Push notification remote | ✅ Kode Selesai | Tabel `push_tokens`, `POST/DELETE /api/push/token`, Expo Push Service (`new-report` & `report-status`), `registerPushToken`/`unregisterPushToken`, `google-services.json`, & `googleServicesFile` sudah siap. Menunggu FCM v1 + rebuild APK |
 | Peta Android (OpenStreetMap) | ⚠️ Perlu uji HP | Leaflet di WebView (`src/components/OsmMap.js`), tanpa API key; butuh internet untuk tile |
 
 ---
 
 ## 2. Item Menunggu Konfigurasi Manual / Keputusan Tim
 
-- [ ] **`extra.eas.projectId`** di `frontend/app.json` (otomatis terisi saat `npx eas-cli init` / link project).
-- [ ] **Variabel Geofence Produksi** (`EXPO_PUBLIC_CAMPUS_LATITUDE`, `EXPO_PUBLIC_CAMPUS_LONGITUDE`, `EXPO_PUBLIC_CAMPUS_RADIUS_METERS`) di environment EAS `preview` & `production`. Tanpa nilai ini badge geofence tidak tampil.
+- [x] **`extra.eas.projectId`** di `frontend/app.json` (`32ac2295-4852-4c2e-9bc1-21b5f1f45b18`) & **`googleServicesFile`** (`./google-services.json`).
+- [x] **Variabel Geofence Produksi** (`EXPO_PUBLIC_CAMPUS_LATITUDE`, `EXPO_PUBLIC_CAMPUS_LONGITUDE`, `EXPO_PUBLIC_CAMPUS_RADIUS_METERS`) sudah terpasang di EAS environment `production` (radius `500` m). *(Jika build profil `preview` dipakai, tambahkan environment `preview` juga.)*
 - [ ] **Akun demo di database produksi**: ganti password `admin@kampuscare.ac.id` & `mahasiswa@kampuscare.ac.id` dan `avatar_url` `krs.umm.ac.id` sebelum APK dibagikan (seed `backend/db/schema_and_seed.sql` berpassword publik).
-- [ ] **Push remote** (opsional): implementasikan `POST/DELETE /api/push/token` + tabel token + FCM bila dibutuhkan.
+- [ ] **Push remote (deploy & uji)**: jalankan migrasi `002_add_push_tokens.sql` di Supabase, redeploy Railway, pastikan **FCM v1** service account key ter-upload di `expo.dev`, lalu rebuild & uji APK fisik.
 
 ---
 
