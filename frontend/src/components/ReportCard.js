@@ -1,7 +1,9 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { useAppState } from '../context/AppStateContext';
 
 function ReportCard({ report }) {
+  const { colors } = useAppState();
   const getBadgeStyle = (status) => {
     switch (status) {
       case 'Selesai':
@@ -14,18 +16,25 @@ function ReportCard({ report }) {
   };
 
   return (
-    <View style={styles.reportCard}>
+    <View
+      style={[
+        styles.reportCard,
+        { backgroundColor: colors.surface, borderColor: colors.border },
+      ]}
+    >
       <View style={styles.reportContent}>
-        <Text style={styles.reportTitle}>{report.title}</Text>
-        <Text style={styles.reportLocation}>📍 {report.location}</Text>
-        <Text style={styles.reportDate}>📅 {report.date}</Text>
+        <Text style={[styles.reportTitle, { color: colors.textPrimary }]}>{report.title}</Text>
+        <Text style={[styles.reportLocation, { color: colors.textSecondary }]}>
+          📍 {report.location}
+        </Text>
+        <Text style={[styles.reportDate, { color: colors.textSecondary }]}>📅 {report.date}</Text>
       </View>
       <View style={styles.reportBadgeContainer}>
         <View style={[styles.reportStatusBadge, getBadgeStyle(report.status)]}>
           <Text style={styles.reportStatusText}>{report.status}</Text>
         </View>
         {report.votes !== undefined && (
-          <Text style={styles.voteText}>👍 {report.votes}</Text>
+          <Text style={[styles.voteText, { color: colors.textSecondary }]}>👍 {report.votes}</Text>
         )}
       </View>
     </View>
@@ -46,6 +55,7 @@ const styles = StyleSheet.create({
   },
   reportContent: {
     flex: 1,
+    paddingRight: 10,
   },
   reportTitle: {
     fontSize: 15,

@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { getApiBaseUrl, API_ENDPOINTS } from '../constants/api';
-import { getAuthToken } from './useAuth';
-
-export const ROOMS_API_URL = `${getApiBaseUrl()}${API_ENDPOINTS.ROOMS}`;
+import { API_ENDPOINTS } from '../constants/api';
+import { getAuthToken } from '../services/tokenStorage';
+import apiClient from '../services/apiClient';
+import logger from '../utils/logger';
 
 /**
  * Mapping status ruang dari REST API sesuai spesifikasi Task 03:
@@ -49,26 +49,6 @@ export const mapRoomStatus = (status) => {
   }
 };
 
-const OFFLINE_ERROR_MESSAGE =
-  'Tidak ada koneksi internet. Periksa koneksi Anda dan coba lagi.';
-
-const isNetworkError = (error) => {
-  const message = error instanceof Error ? error.message : String(error || '');
-  return /network request failed|failed to fetch|fetch failed|networkerror|internet disconnected|network is unreachable|connection (?:refused|reset|timed out)|err_connection_(?:refused|reset|timed_out)/i.test(
-    message
-  );
-};
-
-const getRoomsErrorMessage = (error) => {
-  if (isNetworkError(error)) {
-    return OFFLINE_ERROR_MESSAGE;
-  }
-
-  return error instanceof Error && error.message
-    ? error.message
-    : 'Gagal terhubung ke server.';
-};
-
 export const useRooms = () => {
   const [rooms, setRooms] = useState([]);
   const [isLoadingRooms, setIsLoadingRooms] = useState(true);
@@ -108,32 +88,9 @@ export const useRooms = () => {
         throw new Error('Token otentikasi tidak ditemukan. Silakan login terlebih dahulu.');
       }
 
-      const baseUrl = getApiBaseUrl();
-      const response = await fetch(`${baseUrl}${API_ENDPOINTS.ROOMS}`, {
-        method: 'GET',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: 'application/json',
-        },
+      const data = await apiClient.get(API_ENDPOINTS.ROOMS, {
         signal: controller.signal,
       });
-
-      if (response.status === 401) {
-        const errorJson = await response.json().catch(() => ({}));
-        throw new Error(
-          errorJson.error || 'Sesi telah kedaluwarsa atau token tidak valid. Silakan login kembali.'
-        );
-      }
-
-      if (!response.ok) {
-        throw new Error(
-          isRefresh
-            ? `HTTP Error (${response.status}) saat menyegarkan data ruangan`
-            : `HTTP Error (${response.status}) saat mengambil data ruangan`
-        );
-      }
-
-      const data = await response.json();
       if (!isMountedRef.current || controller.signal.aborted) return;
 
       if (Array.isArray(data)) {
@@ -156,18 +113,15 @@ export const useRooms = () => {
       if (error?.name === 'AbortError' || !isMountedRef.current) {
         return;
       }
-      console.error(isRefresh ? 'Error refreshing rooms:' : 'Error fetching rooms:', error);
-      setIsOffline(isNetworkError(error));
-      setRoomsError(getRoomsErrorMessage(error));
+      logger.error(isRefresh ? 'Error refreshing rooms:' : 'Error fetching rooms:', error);
+      setIsOffline(error?.status === 0);
+      setRoomsError(error?.message || 'Gagal terhubung ke server.');
     } finally {
       if (activeControllerRef.current === controller) {
         activeControllerRef.current = null;
-      }
-      if (isMountedRef.current) {
-        if (isRefresh) {
-          setIsRefreshing(false);
-        } else {
+        if (isMountedRef.current) {
           setIsLoadingRooms(false);
+          setIsRefreshing(false);
         }
       }
     }

@@ -4,6 +4,7 @@ import { API_ENDPOINTS } from '../constants/api';
 import { getReportsCacheKey } from '../constants/storage';
 import apiClient from '../services/apiClient';
 import { uploadMultipartFile } from '../utils/uploadHelper';
+import logger from '../utils/logger';
 
 export const useReports = (userProfile = null) => {
   const [reports, setReports] = useState([]);
@@ -36,7 +37,7 @@ export const useReports = (userProfile = null) => {
         }
       }
     } catch (err) {
-      console.warn('Gagal memuat cache laporan:', err);
+      logger.warn('Gagal memuat cache laporan:', err);
     }
   }, [cacheKey]);
 
@@ -65,7 +66,10 @@ export const useReports = (userProfile = null) => {
         const res = await apiClient.get(endpoint, { signal: controller.signal });
         if (!isMountedRef.current || controller.signal.aborted) return;
 
-        const data = res?.data || [];
+        if (!Array.isArray(res?.data)) {
+          throw new Error('Format data laporan tidak valid. Silakan muat ulang.');
+        }
+        const data = res.data;
 
         setReports(data);
         setReportsError(null);
@@ -78,16 +82,17 @@ export const useReports = (userProfile = null) => {
         if (err?.name === 'AbortError' || !isMountedRef.current) {
           return;
         }
-        console.error('Error fetching reports:', err.message);
+        logger.error('Error fetching reports:', err.message);
         setReportsError(err.message || 'Gagal memuat daftar laporan');
         // Fallback gunakan cache jika ada
         await loadCachedReports();
       } finally {
         if (activeFetchControllerRef.current === controller) {
           activeFetchControllerRef.current = null;
-        }
-        if (isMountedRef.current && !controller.signal.aborted) {
-          setIsLoadingReports(false);
+          if (isMountedRef.current) {
+            setIsLoadingReports(false);
+            setIsRefreshing(false);
+          }
         }
       }
     },
@@ -110,7 +115,10 @@ export const useReports = (userProfile = null) => {
       const res = await apiClient.get(endpoint, { signal: controller.signal });
       if (!isMountedRef.current || controller.signal.aborted) return;
 
-      const data = res?.data || [];
+      if (!Array.isArray(res?.data)) {
+        throw new Error('Format data laporan tidak valid. Silakan muat ulang.');
+      }
+      const data = res.data;
       setReports(data);
       if (filterStatus === 'Semua') {
         await AsyncStorage.setItem(cacheKey, JSON.stringify(data)).catch(() => {});
@@ -119,14 +127,15 @@ export const useReports = (userProfile = null) => {
       if (err?.name === 'AbortError' || !isMountedRef.current) {
         return;
       }
-      console.error('Error refreshing reports:', err.message);
+      logger.error('Error refreshing reports:', err.message);
       setReportsError(err.message || 'Gagal menyegarkan data');
     } finally {
       if (activeFetchControllerRef.current === controller) {
         activeFetchControllerRef.current = null;
-      }
-      if (isMountedRef.current) {
-        setIsRefreshing(false);
+        if (isMountedRef.current) {
+          setIsLoadingReports(false);
+          setIsRefreshing(false);
+        }
       }
     }
   }, [filterStatus, cacheKey]);

@@ -60,28 +60,30 @@ export default function LoginForm({
         )}
       </TouchableOpacity>
 
-      {/* Demo Credentials Helper */}
-      <View style={styles.demoBox}>
-        <View style={styles.demoHeaderRow}>
-          <Text style={styles.demoTitle}>💡 Kredensial Demo Cepat:</Text>
+      {/* Demo Credentials Helper (hanya tampil pada mode development) */}
+      {__DEV__ ? (
+        <View style={styles.demoBox}>
+          <View style={styles.demoHeaderRow}>
+            <Text style={styles.demoTitle}>💡 Kredensial Demo Cepat:</Text>
+          </View>
+          <View style={styles.demoButtonsRow}>
+            <TouchableOpacity
+              style={styles.demoRoleButton}
+              onPress={() => handleFillDemoAccount?.('mahasiswa')}
+            >
+              <Text style={styles.demoRoleButtonText}>🎓 Akun Mahasiswa</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.demoRoleButton, styles.demoAdminButton]}
+              onPress={() => handleFillDemoAccount?.('admin')}
+            >
+              <Text style={styles.demoRoleButtonText}>🛠️ Akun Admin</Text>
+            </TouchableOpacity>
+          </View>
+          <Text style={styles.demoText}>Mahasiswa: mahasiswa@kampuscare.ac.id (password123)</Text>
+          <Text style={styles.demoText}>Admin: admin@kampuscare.ac.id (admin123)</Text>
         </View>
-        <View style={styles.demoButtonsRow}>
-          <TouchableOpacity
-            style={styles.demoRoleButton}
-            onPress={() => handleFillDemoAccount?.('mahasiswa')}
-          >
-            <Text style={styles.demoRoleButtonText}>🎓 Akun Mahasiswa</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.demoRoleButton, styles.demoAdminButton]}
-            onPress={() => handleFillDemoAccount?.('admin')}
-          >
-            <Text style={styles.demoRoleButtonText}>🛠️ Akun Admin</Text>
-          </TouchableOpacity>
-        </View>
-        <Text style={styles.demoText}>Mahasiswa: mahasiswa@kampuscare.ac.id (password123)</Text>
-        <Text style={styles.demoText}>Admin: admin@kampuscare.ac.id (admin123)</Text>
-      </View>
+      ) : null}
     </View>
   );
 }
@@ -165,12 +167,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: '#3730A3',
-  },
-  demoFillLink: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#4F46E5',
-    textDecorationLine: 'underline',
   },
   demoText: {
     fontSize: 12,

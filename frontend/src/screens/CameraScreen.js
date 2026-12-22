@@ -17,16 +17,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
-
-let MapView = null;
-let Marker = null;
-let Circle = null;
-if (Platform.OS !== 'web') {
-  const Maps = require('react-native-maps');
-  MapView = Maps.default;
-  Marker = Maps.Marker;
-  Circle = Maps.Circle;
-}
+import logger from '../utils/logger';
+import { useAppState } from '../context/AppStateContext';
+import { MapView, Marker, Circle } from '../utils/nativeMaps';
 
 const campusLatitude = process.env.EXPO_PUBLIC_CAMPUS_LATITUDE?.trim();
 const campusLongitude = process.env.EXPO_PUBLIC_CAMPUS_LONGITUDE?.trim();
@@ -69,12 +62,12 @@ const distanceInMeters = (latitudeA, longitudeA, latitudeB, longitudeB) => {
 
 export default function CameraScreen({
   createReport,
-  handleCreateNewReport,
   onCameraFullscreenChange,
   onExitCamera,
   onReportSubmitted,
 }) {
   const insets = useSafeAreaInsets();
+  const { colors } = useAppState();
   const cameraRef = useRef(null);
   const permissionRequestStarted = useRef(false);
   const [permission, requestPermission, getPermission] = useCameraPermissions();
@@ -166,7 +159,7 @@ export default function CameraScreen({
       }
     } catch (error) {
       if (error?.name === 'AbortError' || !isMountedRef.current) return;
-      console.error('Reverse geocoding gagal:', error);
+      logger.error('Reverse geocoding gagal:', error);
       if (sequence === reverseGeocodeSequence.current) {
         setLocationAddress('Alamat tidak dapat diperoleh. Periksa koneksi internet.');
       }
@@ -266,7 +259,7 @@ export default function CameraScreen({
       applyLocation(location);
     } catch (error) {
       if (!isMountedRef.current) return;
-      console.error('Gagal mengambil lokasi:', error);
+      logger.error('Gagal mengambil lokasi:', error);
       setLocationError('Lokasi aktual tidak dapat diperoleh. Coba lagi atau periksa GPS.');
     } finally {
       if (isMountedRef.current) {
@@ -285,7 +278,7 @@ export default function CameraScreen({
     try {
       await Linking.openSettings();
     } catch (error) {
-      console.error('Gagal membuka pengaturan lokasi:', error);
+      logger.error('Gagal membuka pengaturan lokasi:', error);
       setLocationError('Pengaturan lokasi tidak dapat dibuka. Aktifkan izin secara manual.');
     }
   }, []);
@@ -298,7 +291,7 @@ export default function CameraScreen({
     try {
       await requestPermission();
     } catch (error) {
-      console.error('Gagal meminta izin kamera', error);
+      logger.error('Gagal meminta izin kamera', error);
       setErrorMessage('Izin kamera tidak dapat diminta. Silakan coba lagi.');
     } finally {
       setIsRequestingPermission(false);
@@ -329,7 +322,7 @@ export default function CameraScreen({
           })
           .catch((error) => {
             if (!isMountedRef.current) return;
-            console.error('Gagal memeriksa ulang izin kamera', error);
+            logger.error('Gagal memeriksa ulang izin kamera', error);
             setErrorMessage('Status izin kamera tidak dapat diperiksa. Coba buka ulang tab kamera.');
           });
       }
@@ -379,7 +372,7 @@ export default function CameraScreen({
 
       setPhoto(capturedPhoto);
     } catch (error) {
-      console.error('Gagal mengambil foto', error);
+      logger.error('Gagal mengambil foto', error);
       setErrorMessage('Foto gagal diambil. Pastikan kamera siap, lalu coba lagi.');
     } finally {
       setIsCapturing(false);
@@ -436,7 +429,7 @@ export default function CameraScreen({
         setShowDetails(false);
       }
     } catch (error) {
-      console.error('Gagal memilih foto dari galeri', error);
+      logger.error('Gagal memilih foto dari galeri', error);
       setErrorMessage('Galeri tidak dapat dibuka. Silakan coba lagi.');
     } finally {
       setIsCapturing(false);
@@ -452,7 +445,7 @@ export default function CameraScreen({
     try {
       await Linking.openSettings();
     } catch (error) {
-      console.error('Gagal membuka pengaturan izin kamera', error);
+      logger.error('Gagal membuka pengaturan izin kamera', error);
       setErrorMessage('Pengaturan perangkat tidak dapat dibuka. Silakan buka pengaturan aplikasi secara manual.');
     }
   };
@@ -496,17 +489,6 @@ export default function CameraScreen({
           'Laporan Terkirim! 📸',
           'Laporan kerusakan fasilitas beserta foto berhasil dikirim ke server KampusCare.'
         );
-      } else if (handleCreateNewReport) {
-        // Fallback backward compatibility
-        await handleCreateNewReport(photo.uri, {
-          location: buildingLocation,
-          description: damageDescription,
-          latitude: selectedLocation?.latitude,
-          longitude: selectedLocation?.longitude,
-          locationAddress,
-          locationAccuracy,
-          isInsideCampus,
-        });
       }
 
       setIsCameraReady(false);
@@ -516,7 +498,7 @@ export default function CameraScreen({
       setDamageDescription('');
       onReportSubmitted?.();
     } catch (error) {
-      console.error('Gagal mengirim laporan ke API:', error);
+      logger.error('Gagal mengirim laporan ke API:', error);
       const errMsg = error.message || 'Gagal mengirim laporan ke server. Silakan coba lagi.';
       setErrorMessage(errMsg);
       Alert.alert(
@@ -593,7 +575,7 @@ export default function CameraScreen({
               facing="back"
               onCameraReady={() => setIsCameraReady(true)}
               onMountError={(event) => {
-                console.error('Preview kamera gagal dibuka', event.message);
+                logger.error('Preview kamera gagal dibuka', event.message);
                 setIsCameraReady(false);
                 setCameraUnavailable(true);
               }}
@@ -712,12 +694,12 @@ export default function CameraScreen({
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.contentContainer}
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.header}>
-        <Text style={styles.title}>Laporan Kerusakan</Text>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>Laporan Kerusakan</Text>
       </View>
 
       <Image
@@ -730,39 +712,59 @@ export default function CameraScreen({
         onPress={() => setShowDetails(false)}
         activeOpacity={0.8}
       >
-        <Text style={styles.secondaryButtonText}>Ganti Foto</Text>
+        <Text style={[styles.secondaryButtonText, { color: colors.textPrimary }]}>Ganti Foto</Text>
       </TouchableOpacity>
 
       <View style={styles.form}>
-        <Text style={styles.fieldLabel}>Gedung / lokasi</Text>
+        <Text style={[styles.fieldLabel, { color: colors.textPrimary }]}>Gedung / lokasi</Text>
         <TextInput
-          style={styles.textInput}
+          style={[
+            styles.textInput,
+            {
+              backgroundColor: colors.surfaceAlt,
+              borderColor: colors.border,
+              color: colors.textPrimary,
+            },
+          ]}
           value={buildingLocation}
           onChangeText={setBuildingLocation}
           placeholder="Contoh: Gedung Kuliah A, lantai 2"
-          placeholderTextColor="#94A3B8"
+          placeholderTextColor={colors.textSecondary}
           accessibilityLabel="Gedung atau lokasi kerusakan"
           returnKeyType="next"
         />
-        <Text style={styles.fieldLabel}>Deskripsi kerusakan</Text>
+        <Text style={[styles.fieldLabel, { color: colors.textPrimary }]}>Deskripsi kerusakan</Text>
         <TextInput
-          style={[styles.textInput, styles.descriptionInput]}
+          style={[
+            styles.textInput,
+            styles.descriptionInput,
+            {
+              backgroundColor: colors.surfaceAlt,
+              borderColor: colors.border,
+              color: colors.textPrimary,
+            },
+          ]}
           value={damageDescription}
           onChangeText={setDamageDescription}
           placeholder="Jelaskan fasilitas dan bagian yang rusak"
-          placeholderTextColor="#94A3B8"
+          placeholderTextColor={colors.textSecondary}
           accessibilityLabel="Deskripsi kerusakan"
           multiline
           textAlignVertical="top"
           maxLength={1000}
         />
-        <Text style={styles.fieldLabel}>Lokasi Kerusakan</Text>
+        <Text style={[styles.fieldLabel, { color: colors.textPrimary }]}>Lokasi Kerusakan</Text>
         {showLocationPermissionNotice && !locationPermission?.granted ? (
-          <View style={styles.locationPermissionNotice}>
-            <Text style={styles.locationPermissionTitle}>
+          <View
+            style={[
+              styles.locationPermissionNotice,
+              { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.locationPermissionTitle, { color: colors.textPrimary }]}>
               Akses lokasi diperlukan
             </Text>
-            <Text style={styles.locationPermissionText}>
+            <Text style={[styles.locationPermissionText, { color: colors.accent }]}>
               KampusCare menggunakan lokasi Anda untuk menentukan titik kerusakan
               fasilitas kampus dan menampilkan peta pada laporan.
             </Text>
@@ -825,7 +827,7 @@ export default function CameraScreen({
               onPress={getCurrentLocation}
               activeOpacity={0.8}
             >
-              <Text style={styles.centerMapText}>Pusatkan</Text>
+              <Text style={[styles.centerMapText, { color: colors.textPrimary }]}>Pusatkan</Text>
             </TouchableOpacity>
           </View>
         ) : selectedLocation && Platform.OS !== 'web' && MapView ? (
@@ -873,25 +875,30 @@ export default function CameraScreen({
               }}
               activeOpacity={0.8}
             >
-              <Text style={styles.centerMapText}>Pusatkan</Text>
+              <Text style={[styles.centerMapText, { color: colors.textPrimary }]}>Pusatkan</Text>
             </TouchableOpacity>
           </View>
         ) : null}
 
         {selectedLocation ? (
-          <View style={styles.locationInfo}>
-            <Text style={styles.locationText}>
+          <View
+            style={[
+              styles.locationInfo,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.locationText, { color: colors.textPrimary }]}>
               Latitude: {selectedLocation.latitude.toFixed(6)}
             </Text>
-            <Text style={styles.locationText}>
+            <Text style={[styles.locationText, { color: colors.textPrimary }]}>
               Longitude: {selectedLocation.longitude.toFixed(6)}
             </Text>
             {locationAccuracy !== null ? (
-              <Text style={styles.locationText}>
+              <Text style={[styles.locationText, { color: colors.textPrimary }]}>
                 Akurasi: ±{Math.round(locationAccuracy)} meter
               </Text>
             ) : null}
-            <Text style={styles.locationAddress}>
+            <Text style={[styles.locationAddress, { color: colors.textPrimary }]}>
               {locationAddressLoading
                 ? 'Mencari alamat berdasarkan koordinat...'
                 : locationAddress || 'Mencari alamat...'}
@@ -912,19 +919,21 @@ export default function CameraScreen({
                   {isInsideCampus ? 'Di dalam area kampus' : 'Di luar area kampus'}
                 </Text>
               </View>
-            ) : (
-              <Text style={styles.locationHint}>
+            ) : __DEV__ ? (
+              <Text style={[styles.locationHint, { color: colors.textSecondary }]}>
                 Area kampus belum dikonfigurasi. Set variabel EXPO_PUBLIC_CAMPUS_*.
               </Text>
-            )}
+            ) : null}
           </View>
         ) : (
-          <Text style={styles.locationHint}>
+          <Text style={[styles.locationHint, { color: colors.textSecondary }]}>
             Lokasi GPS belum dipilih.
           </Text>
         )}
-        {locationError ? <Text style={styles.errorText}>{locationError}</Text> : null}
-        <Text style={styles.formHint}>
+        {locationError ? (
+          <Text style={[styles.errorText, { color: colors.error }]}>{locationError}</Text>
+        ) : null}
+        <Text style={[styles.formHint, { color: colors.textSecondary }]}>
           Periksa dan lengkapi deskripsi secara manual sebelum menyimpan laporan.
         </Text>
       </View>
@@ -945,14 +954,16 @@ export default function CameraScreen({
             <Text style={styles.primaryButtonText}>Kirim Laporan</Text>
           )}
         </TouchableOpacity>
-        {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
+        {errorMessage ? (
+          <Text style={[styles.errorText, { color: colors.error }]}>{errorMessage}</Text>
+        ) : null}
         {galleryPermissionBlocked ? (
           <TouchableOpacity onPress={openSettings} activeOpacity={0.8}>
-            <Text style={styles.settingsLink}>Buka Pengaturan</Text>
+            <Text style={[styles.settingsLink, { color: colors.accent }]}>Buka Pengaturan</Text>
           </TouchableOpacity>
         ) : null}
-        <Text style={styles.note}>
-          Foto dan deskripsi disimpan pada riwayat laporan lokal.
+        <Text style={[styles.note, { color: colors.textSecondary }]}>
+          Foto dan deskripsi akan dikirim ke petugas kampus.
         </Text>
       </View>
     </ScrollView>
@@ -965,7 +976,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#000000',
   },
   fullscreenPreview: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     width: '100%',
     height: '100%',
   },
@@ -1065,7 +1076,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   cameraMessageContainer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 28,
@@ -1118,6 +1129,9 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 92,
     flexGrow: 1,
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
   },
   header: {
     marginBottom: 16,
@@ -1140,7 +1154,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   loadingOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(15, 23, 42, 0.45)',

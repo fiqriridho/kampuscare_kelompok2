@@ -13,7 +13,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LoginForm from '../components/LoginForm';
 import RegisterForm from '../components/RegisterForm';
-import StorageInfoBox from '../components/StorageInfoBox';
 
 export default function AuthScreen({
   authMode,
@@ -112,7 +111,7 @@ export default function AuthScreen({
                       <View style={{ flex: 1 }}>
                         <Text style={styles.brandFeatureTitle}>Keamanan Terenkripsi</Text>
                         <Text style={styles.brandFeatureDesc}>
-                          Sesi dilindungi hardware-backed Expo SecureStore
+                          Sesi login tersimpan aman di perangkat Anda
                         </Text>
                       </View>
                     </View>
@@ -226,9 +225,6 @@ export default function AuthScreen({
                     handleRegister={handleRegister}
                   />
                 )}
-
-                {/* Storage Architecture Info */}
-                <StorageInfoBox />
               </View>
             </View>
           ) : (
@@ -346,9 +342,6 @@ export default function AuthScreen({
                   />
                 )}
               </View>
-
-              {/* Storage Architecture Info */}
-              <StorageInfoBox />
             </View>
           )}
         </ScrollView>

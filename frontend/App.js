@@ -7,17 +7,20 @@ import {
   StatusBar,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import useAuth, { getAuthToken } from './src/hooks/useAuth';
+import useAuth from './src/hooks/useAuth';
+import { getAuthToken } from './src/services/tokenStorage';
 import useReports from './src/hooks/useReports';
 import useNotifications from './src/hooks/useNotifications';
 import { AppStateProvider, useAppState } from './src/context/AppStateContext';
 import { scheduleReportSuccessNotification } from './src/services/notificationService';
 import ReportDetailScreen from './src/components/ReportDetailScreen';
-import AuthScreen from './src/app/AuthScreen';
-import HomeScreen from './src/app/HomeScreen';
-import CameraScreen from './src/app/CameraScreen';
-import ReportsScreen from './src/app/ReportsScreen';
-import ProfileScreen from './src/app/ProfileScreen';
+import ErrorBoundary from './src/components/ErrorBoundary';
+import logger from './src/utils/logger';
+import AuthScreen from './src/screens/AuthScreen';
+import HomeScreen from './src/screens/HomeScreen';
+import CameraScreen from './src/screens/CameraScreen';
+import ReportsScreen from './src/screens/ReportsScreen';
+import ProfileScreen from './src/screens/ProfileScreen';
 import BottomNavigation from './src/components/BottomNavigation';
 
 function AppContent() {
@@ -62,32 +65,19 @@ function AppContent() {
     regConfirmPassword,
     setRegConfirmPassword,
     userProfile,
-    reportHistory,
     handleLogin,
     handleRegister,
-    handleLogout: handleAuthLogout,
+    handleLogout,
     handleFillDemoAccount,
   } = useAuth();
 
-  const unregisterNotifications = useNotifications({
+  useNotifications({
     isAuthenticated,
     isLoadingSession,
     setActiveTab,
     setSelectedReportId,
     userRole: userProfile?.role,
   });
-
-  const handleLogout = useCallback(
-    () =>
-      handleAuthLogout(async () => {
-        try {
-          await unregisterNotifications();
-        } catch (error) {
-          console.warn('Gagal menghapus push token sebelum logout:', error);
-        }
-      }),
-    [handleAuthLogout, unregisterNotifications]
-  );
 
   // Integrasi useReports hook untuk sinkronisasi REST API laporan
   const {
@@ -108,7 +98,7 @@ function AppContent() {
     const report = await createReport(reportDetails);
     if (notificationsEnabled) {
       scheduleReportSuccessNotification(report?.id).catch((error) => {
-        console.warn('Laporan terkirim, tetapi notifikasi gagal dijadwalkan:', error);
+        logger.warn('Laporan terkirim, tetapi notifikasi gagal dijadwalkan:', error);
       });
     }
     return report;
@@ -227,6 +217,8 @@ function AppContent() {
           userProfile={userProfile}
           reports={reports}
           isLoadingReports={isLoadingReports}
+          reportsError={reportsError}
+          onRetryReports={handleRefresh}
           onNavigateReports={handleNavigateReports}
         />
       )}
@@ -258,6 +250,8 @@ function AppContent() {
           userProfile={userProfile}
           reportHistory={reports}
           isLoading={isLoadingReports}
+          reportsError={reportsError}
+          onRetryReports={handleRefresh}
           handleLogout={handleLogout}
           authToken={authToken}
         />
@@ -284,9 +278,11 @@ function AppContent() {
 
 export default function App() {
   return (
-    <AppStateProvider>
-      <AppContent />
-    </AppStateProvider>
+    <ErrorBoundary>
+      <AppStateProvider>
+        <AppContent />
+      </AppStateProvider>
+    </ErrorBoundary>
   );
 }
 

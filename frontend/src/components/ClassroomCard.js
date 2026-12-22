@@ -1,14 +1,21 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { mapRoomStatus } from '../hooks/useRooms';
+import { useAppState } from '../context/AppStateContext';
 
 function ClassroomCard({ item }) {
+  const { colors } = useAppState();
   const statusInfo = mapRoomStatus(item.status);
 
   return (
-    <View style={styles.classroomCard}>
+    <View
+      style={[
+        styles.classroomCard,
+        { backgroundColor: colors.surface, borderColor: colors.border },
+      ]}
+    >
       <View style={styles.cardHeaderRow}>
-        <Text style={styles.roomName} numberOfLines={1}>
+        <Text style={[styles.roomName, { color: colors.textPrimary }]} numberOfLines={1}>
           {item.name}
         </Text>
         <View
@@ -27,10 +34,10 @@ function ClassroomCard({ item }) {
           </Text>
         </View>
       </View>
-      <Text style={styles.roomBuilding}>
+      <Text style={[styles.roomBuilding, { color: colors.textSecondary }]}>
         📍 {item.location || item.building || 'Gedung Kuliah'}
       </Text>
-      <Text style={styles.roomCapacity}>
+      <Text style={[styles.roomCapacity, { color: colors.textSecondary }]}>
         Kapasitas: {item.capacity} Kursi
       </Text>
     </View>

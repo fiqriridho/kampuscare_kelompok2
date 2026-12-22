@@ -1,17 +1,39 @@
 import React from 'react';
 import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAppState } from '../context/AppStateContext';
 
 function BottomNavigation({ activeTab, setActiveTab, userRole = 'mahasiswa' }) {
+  const { colors } = useAppState();
+  const { bottom } = useSafeAreaInsets();
   const isAdmin = userRole === 'admin';
 
   return (
-    <View style={styles.bottomNavContainer}>
+    <View
+      style={[
+        styles.bottomNavContainer,
+        {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          height: 72 + bottom,
+          paddingBottom: bottom,
+        },
+      ]}
+    >
       <TouchableOpacity
         style={styles.navItem}
         onPress={() => setActiveTab('Home')}
       >
         <Text style={[styles.navIcon, activeTab === 'Home' && styles.activeNavIcon]}>🏠</Text>
-        <Text style={[styles.navLabel, activeTab === 'Home' && styles.activeNavLabel]}>Home</Text>
+        <Text
+          style={[
+            styles.navLabel,
+            { color: colors.textSecondary },
+            activeTab === 'Home' && { color: colors.accent, fontWeight: '700' },
+          ]}
+        >
+          Home
+        </Text>
       </TouchableOpacity>
 
       <TouchableOpacity
@@ -19,10 +41,16 @@ function BottomNavigation({ activeTab, setActiveTab, userRole = 'mahasiswa' }) {
         onPress={() => setActiveTab('Camera')}
         activeOpacity={0.85}
       >
-        <View style={styles.cameraNavCircle}>
+        <View style={[styles.cameraNavCircle, { backgroundColor: colors.accent }]}>
           <Text style={styles.cameraNavIcon}>📷</Text>
         </View>
-        <Text style={[styles.navLabel, activeTab === 'Camera' && styles.activeNavLabel, { marginTop: 4 }]}>
+        <Text
+          style={[
+            styles.navLabel,
+            { color: colors.textSecondary, marginTop: 4 },
+            activeTab === 'Camera' && { color: colors.accent, fontWeight: '700' },
+          ]}
+        >
           Camera
         </Text>
       </TouchableOpacity>
@@ -35,7 +63,11 @@ function BottomNavigation({ activeTab, setActiveTab, userRole = 'mahasiswa' }) {
         >
           <Text style={[styles.navIcon, activeTab === 'Reports' && styles.activeNavIcon]}>🔧</Text>
           <Text
-            style={[styles.navLabel, activeTab === 'Reports' && styles.activeNavLabel]}
+            style={[
+              styles.navLabel,
+              { color: colors.textSecondary },
+              activeTab === 'Reports' && { color: colors.accent, fontWeight: '700' },
+            ]}
             numberOfLines={1}
           >
             Tugas
@@ -48,7 +80,15 @@ function BottomNavigation({ activeTab, setActiveTab, userRole = 'mahasiswa' }) {
         onPress={() => setActiveTab('Profile')}
       >
         <Text style={[styles.navIcon, activeTab === 'Profile' && styles.activeNavIcon]}>👤</Text>
-        <Text style={[styles.navLabel, activeTab === 'Profile' && styles.activeNavLabel]}>Profile</Text>
+        <Text
+          style={[
+            styles.navLabel,
+            { color: colors.textSecondary },
+            activeTab === 'Profile' && { color: colors.accent, fontWeight: '700' },
+          ]}
+        >
+          Profile
+        </Text>
       </TouchableOpacity>
     </View>
   );
@@ -108,10 +148,6 @@ const styles = StyleSheet.create({
     color: '#64748B',
     marginTop: 2,
     fontWeight: '500',
-  },
-  activeNavLabel: {
-    color: '#4F46E5',
-    fontWeight: '700',
   },
 });
 

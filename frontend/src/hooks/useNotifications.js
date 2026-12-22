@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
+import logger from '../utils/logger';
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import {
-  registerDeviceForNotifications,
-  unregisterDeviceForNotifications,
-} from '../services/notificationService';
+import { prepareLocalNotifications } from '../services/notificationService';
 
 export default function useNotifications({
   isAuthenticated,
@@ -43,8 +41,8 @@ export default function useNotifications({
     }
 
     registrationAttempted.current = true;
-    registerDeviceForNotifications().catch((error) => {
-      console.error('Gagal mendaftarkan perangkat untuk notifikasi:', error);
+    prepareLocalNotifications().catch((error) => {
+      logger.error('Gagal menyiapkan notifikasi lokal:', error);
     });
   }, [isAuthenticated, isLoadingSession]);
 
@@ -88,7 +86,7 @@ export default function useNotifications({
         }
       })
       .catch((error) => {
-        console.error('Gagal membaca respons notifikasi terakhir:', error);
+        logger.error('Gagal membaca respons notifikasi terakhir:', error);
       });
 
     return () => {
@@ -106,15 +104,13 @@ export default function useNotifications({
     pendingNavigation.current = null;
     clearLastNotificationResponse();
   }, [isAuthenticated, isLoadingSession, navigateToNotification]);
-
-  return useCallback(() => unregisterDeviceForNotifications(), []);
 }
 
 function clearLastNotificationResponse() {
   try {
     Notifications.clearLastNotificationResponse();
   } catch (error) {
-    console.warn('Gagal membersihkan respons notifikasi:', error);
+    logger.warn('Gagal membersihkan respons notifikasi:', error);
   }
 }
 

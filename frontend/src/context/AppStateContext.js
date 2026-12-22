@@ -10,6 +10,7 @@ import React, {
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ASYNC_PREFERENCES_KEY } from '../constants/storage';
+import logger from '../utils/logger';
 
 const DEFAULT_PREFERENCES = {
   displayName: '',
@@ -25,6 +26,8 @@ const LIGHT_COLORS = {
   textSecondary: '#64748B',
   border: '#E2E8F0',
   accent: '#4F46E5',
+  error: '#B91C1C',
+  onAccent: '#FFFFFF',
 };
 
 const DARK_COLORS = {
@@ -35,6 +38,8 @@ const DARK_COLORS = {
   textSecondary: '#CBD5E1',
   border: '#334155',
   accent: '#818CF8',
+  error: '#FCA5A5',
+  onAccent: '#0F172A',
 };
 
 const AppStateContext = createContext(null);
@@ -86,7 +91,7 @@ export function AppStateProvider({ children }) {
           setNotificationsEnabled(parsed.notificationsEnabled);
         }
       } catch (error) {
-        console.warn('Gagal memulihkan preferensi dari AsyncStorage:', error);
+        logger.warn('Gagal memulihkan preferensi dari AsyncStorage:', error);
       } finally {
         if (isMounted) {
           setIsHydrated(true);
@@ -106,7 +111,7 @@ export function AppStateProvider({ children }) {
     try {
       await AsyncStorage.setItem(ASYNC_PREFERENCES_KEY, JSON.stringify(nextPrefs));
     } catch (error) {
-      console.warn('Gagal menyimpan preferensi ke AsyncStorage:', error);
+      logger.warn('Gagal menyimpan preferensi ke AsyncStorage:', error);
     }
   }, []);
 
@@ -143,7 +148,7 @@ export function AppStateProvider({ children }) {
           try {
             cb();
           } catch (err) {
-            console.warn('Callback foreground gagal:', err);
+            logger.warn('Callback foreground gagal:', err);
           }
         });
       }
@@ -180,7 +185,7 @@ export function AppStateProvider({ children }) {
     try {
       await AsyncStorage.removeItem(ASYNC_PREFERENCES_KEY);
     } catch (error) {
-      console.warn('Gagal menghapus preferensi dari AsyncStorage:', error);
+      logger.warn('Gagal menghapus preferensi dari AsyncStorage:', error);
     }
   }, []);
 

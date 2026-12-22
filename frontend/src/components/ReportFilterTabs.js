@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-native';
+import { useAppState } from '../context/AppStateContext';
 
 const FILTER_OPTIONS = [
   { key: 'Semua', label: 'Semua' },
@@ -9,6 +10,8 @@ const FILTER_OPTIONS = [
 ];
 
 function ReportFilterTabs({ activeFilter, onSelectFilter, counts = {} }) {
+  const { colors } = useAppState();
+
   return (
     <View style={styles.container}>
       <ScrollView
@@ -24,16 +27,40 @@ function ReportFilterTabs({ activeFilter, onSelectFilter, counts = {} }) {
           return (
             <TouchableOpacity
               key={item.key}
-              style={[styles.tabButton, isActive && styles.activeTabButton]}
+              style={[
+                styles.tabButton,
+                { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                isActive && { backgroundColor: colors.accent, borderColor: colors.accent },
+              ]}
               onPress={() => onSelectFilter(item.key)}
               activeOpacity={0.7}
             >
-              <Text style={[styles.tabText, isActive && styles.activeTabText]}>
+              <Text
+                style={[
+                  styles.tabText,
+                  { color: colors.textSecondary },
+                  isActive && styles.activeTabText,
+                  isActive && { color: colors.onAccent },
+                ]}
+              >
                 {item.label}
               </Text>
               {typeof count === 'number' && (
-                <View style={[styles.countBadge, isActive && styles.activeCountBadge]}>
-                  <Text style={[styles.countText, isActive && styles.activeCountText]}>
+                <View
+                  style={[
+                    styles.countBadge,
+                    { backgroundColor: colors.border },
+                    isActive && styles.activeCountBadge,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.countText,
+                      { color: colors.textPrimary },
+                      isActive && styles.activeCountText,
+                      isActive && { color: colors.onAccent },
+                    ]}
+                  >
                     {count}
                   </Text>
                 </View>
@@ -64,10 +91,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#F1F5F9',
     borderWidth: 1,
     borderColor: '#E2E8F0',
-  },
-  activeTabButton: {
-    backgroundColor: '#4F46E5',
-    borderColor: '#4F46E5',
   },
   tabText: {
     fontSize: 13,

@@ -1,70 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Platform, Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as SecureStore from 'expo-secure-store';
-import {
-  SECURE_TOKEN_KEY,
-  ASYNC_PROFILE_KEY,
-  ASYNC_HISTORY_KEY,
-} from '../constants/storage';
-import { INITIAL_REPORTS_HISTORY } from '../constants/mockData';
-import { getApiBaseUrl, API_ENDPOINTS } from '../constants/api';
-import saveReportPhoto from '../utils/saveReportPhoto';
+import { ASYNC_PROFILE_KEY } from '../constants/storage';
+import { API_ENDPOINTS } from '../constants/api';
+import apiClient, { ApiError } from '../services/apiClient';
+import { saveAuthToken, getAuthToken, removeAuthToken } from '../services/tokenStorage';
 import authHandler from '../services/authHandler';
-
-// ============================================================================
-// HELPER SECURE STORE (ANDROID & IOS NATIVE) & IN-MEMORY WEB FALLBACK
-// ============================================================================
-// In-memory fallback token KHUSUS untuk Expo Web (Development & Demo saja).
-// Menggunakan variabel memori runtime murni (bukan localStorage/AsyncStorage)
-// untuk memastikan token tidak disimpan ke penyimpanan tidak aman.
-let webSessionToken = null;
-
-export const saveAuthToken = async (token) => {
-  try {
-    if (Platform.OS !== 'web') {
-      const isAvailable = await SecureStore.isAvailableAsync();
-      if (isAvailable) {
-        await SecureStore.setItemAsync(SECURE_TOKEN_KEY, token);
-        return;
-      }
-    }
-    // Fallback murni in-memory pada web development/demo (TIDAK menyentuh localStorage atau AsyncStorage)
-    webSessionToken = token;
-  } catch (error) {
-    console.error('Gagal menyimpan token ke SecureStore', error);
-  }
-};
-
-export const getAuthToken = async () => {
-  try {
-    if (Platform.OS !== 'web') {
-      const isAvailable = await SecureStore.isAvailableAsync();
-      if (isAvailable) {
-        return await SecureStore.getItemAsync(SECURE_TOKEN_KEY);
-      }
-    }
-    // Fallback murni in-memory pada web development/demo
-    return webSessionToken;
-  } catch (error) {
-    console.error('Gagal mengambil token dari SecureStore', error);
-    return null;
-  }
-};
-
-export const removeAuthToken = async () => {
-  try {
-    if (Platform.OS !== 'web') {
-      const isAvailable = await SecureStore.isAvailableAsync();
-      if (isAvailable) {
-        await SecureStore.deleteItemAsync(SECURE_TOKEN_KEY);
-      }
-    }
-    webSessionToken = null;
-  } catch (error) {
-    console.error('Gagal menghapus token dari SecureStore', error);
-  }
-};
+import logger from '../utils/logger';
 
 export const showAlert = (title, message) => {
   if (Platform.OS === 'web') {
@@ -73,6 +15,21 @@ export const showAlert = (title, message) => {
     Alert.alert(title, message);
   }
 };
+
+const readCachedProfile = async () => {
+  try {
+    const stored = await AsyncStorage.getItem(ASYNC_PROFILE_KEY);
+    return stored ? JSON.parse(stored) : null;
+  } catch (error) {
+    logger.warn('Gagal membaca profil cache:', error);
+    return null;
+  }
+};
+
+const getAuthErrorMessage = (error) =>
+  error instanceof ApiError && error.message
+    ? error.message
+    : 'Terjadi kesalahan. Silakan coba lagi.';
 
 // ============================================================================
 // CUSTOM HOOK: useAuth
@@ -103,26 +60,110 @@ export const useAuth = () => {
 
   // Non-sensitive App Data (Disinkronkan dengan AsyncStorage)
   const [userProfile, setUserProfile] = useState(null);
-  const [reportHistory, setReportHistory] = useState(INITIAL_REPORTS_HISTORY);
 
   const isMountedRef = useRef(true);
   const sessionControllerRef = useRef(null);
+
+  // Hapus token + profil cache, lalu reset state auth.
+  const clearSession = useCallback(async () => {
+    await removeAuthToken();
+    await AsyncStorage.removeItem(ASYNC_PROFILE_KEY).catch((error) => {
+      logger.warn('Gagal menghapus profil cache:', error);
+    });
+    if (isMountedRef.current) {
+      setUserProfile(null);
+      setIsAuthenticated(false);
+      setActiveTab('Home');
+    }
+  }, []);
 
   // ----------------------------------------------------
   // 1. VALIDASI SESI: OTENTIKASI BERGANTUNG PADA SESSION/TOKEN
   // ----------------------------------------------------
   // Aplikasi TIDAK menganggap user authenticated hanya karena data profile ada di AsyncStorage.
   // Status login WAJIB divalidasi dari ketersediaan session token di SecureStore.
+  const checkActiveSession = useCallback(async () => {
+    sessionControllerRef.current?.abort();
+    const controller = new AbortController();
+    sessionControllerRef.current = controller;
+    const isStale = () => !isMountedRef.current || controller.signal.aborted;
+
+    try {
+      setIsLoadingSession(true);
+
+      // Langkah 1: Cek apakah token sesi ada di SecureStore (atau in-memory web)
+      const token = await getAuthToken();
+      if (isStale()) return;
+
+      // VALIDASI KRUSIAL: Jika token tidak ada / kosong, user TIDAK authenticated
+      if (!token || typeof token !== 'string' || token.trim() === '') {
+        setIsAuthenticated(false);
+        return;
+      }
+
+      // Langkah 2: Verifikasi token ke endpoint backend (GET /api/auth/me)
+      try {
+        const data = await apiClient.get(API_ENDPOINTS.ME, {
+          signal: controller.signal,
+          emit401: false,
+        });
+        if (isStale()) return;
+
+        if (!data?.user) {
+          throw new ApiError('Respons server tidak valid.', 0);
+        }
+
+        setUserProfile(data.user);
+        await AsyncStorage.setItem(ASYNC_PROFILE_KEY, JSON.stringify(data.user));
+        if (isStale()) return;
+        setIsAuthenticated(true);
+      } catch (error) {
+        if (error?.name === 'AbortError' || isStale()) return;
+
+        // Backend menolak token (Unauthorized / Expired / Blacklisted / user dihapus)
+        if ([401, 403, 404].includes(error?.status)) {
+          logger.warn('Sesi tidak valid atau telah kedaluwarsa di backend. Membersihkan sesi.');
+          await clearSession();
+          return;
+        }
+
+        // Server tidak tersedia (offline / timeout / 5xx): token dipertahankan.
+        logger.warn('Tidak dapat memverifikasi sesi ke server:', error);
+        const cachedProfile = await readCachedProfile();
+        if (isStale()) return;
+
+        if (cachedProfile) {
+          setUserProfile(cachedProfile);
+          setIsAuthenticated(true);
+        } else {
+          setIsAuthenticated(false);
+          setAuthError('Server tidak dapat dihubungi. Silakan coba lagi.');
+        }
+      }
+    } catch (error) {
+      if (error?.name === 'AbortError' || isStale()) return;
+      logger.error('Error saat verifikasi sesi', error);
+      setIsAuthenticated(false);
+    } finally {
+      if (sessionControllerRef.current === controller) {
+        sessionControllerRef.current = null;
+        if (isMountedRef.current) {
+          setIsLoadingSession(false);
+        }
+      }
+    }
+  }, [clearSession]);
+
   useEffect(() => {
     isMountedRef.current = true;
     checkActiveSession();
 
     // Subscribe ke event 401 Unauthorized terpusat
     const unsubscribe401 = authHandler.on401(async () => {
-      console.warn('Menerima event 401 Unauthorized: Sesi kedaluwarsa, membersihkan auth state.');
-      await removeAuthToken();
+      logger.warn('Menerima event 401 Unauthorized: Sesi kedaluwarsa, membersihkan auth state.');
+      await clearSession();
       if (isMountedRef.current) {
-        setIsAuthenticated(false);
+        setAuthError('Sesi telah kedaluwarsa. Silakan login kembali.');
       }
     });
 
@@ -131,100 +172,7 @@ export const useAuth = () => {
       sessionControllerRef.current?.abort();
       unsubscribe401();
     };
-  }, []);
-
-  const checkActiveSession = useCallback(async () => {
-    sessionControllerRef.current?.abort();
-    const controller = new AbortController();
-    sessionControllerRef.current = controller;
-
-    try {
-      setIsLoadingSession(true);
-
-      // Langkah 1: Cek apakah token sesi ada di SecureStore (atau in-memory web)
-      const token = await getAuthToken();
-      if (!isMountedRef.current || controller.signal.aborted) return;
-
-      // VALIDASI KRUSIAL: Jika token tidak ada / kosong, user TIDAK authenticated
-      if (!token || typeof token !== 'string' || token.trim() === '') {
-        setIsAuthenticated(false);
-        setIsLoadingSession(false);
-        return;
-      }
-
-      // Langkah 2: Verifikasi token ke endpoint backend (GET /api/auth/me)
-      const baseUrl = getApiBaseUrl();
-      try {
-        const response = await fetch(`${baseUrl}${API_ENDPOINTS.ME}`, {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: 'application/json',
-          },
-          signal: controller.signal,
-        });
-
-        if (!isMountedRef.current || controller.signal.aborted) return;
-
-        if (response.ok) {
-          const data = await response.json();
-          if (!isMountedRef.current || controller.signal.aborted) return;
-
-          if (data && data.user) {
-            setUserProfile(data.user);
-            await AsyncStorage.setItem(ASYNC_PROFILE_KEY, JSON.stringify(data.user));
-          }
-          const storedHistory = await AsyncStorage.getItem(ASYNC_HISTORY_KEY);
-          if (!isMountedRef.current || controller.signal.aborted) return;
-
-          if (storedHistory) {
-            setReportHistory(JSON.parse(storedHistory));
-          }
-          setIsAuthenticated(true);
-          return;
-        }
-
-        // Jika backend menolak token (401 Unauthorized / Token Expired / Blacklisted)
-        if (response.status === 401 || response.status === 403 || response.status === 404) {
-          console.warn('Sesi tidak valid atau telah kedaluwarsa di backend (401). Membersihkan token.');
-          await removeAuthToken();
-          if (isMountedRef.current) {
-            setIsAuthenticated(false);
-          }
-          return;
-        }
-      } catch (netErr) {
-        if (netErr?.name === 'AbortError' || !isMountedRef.current) {
-          return;
-        }
-        // Jika server backend offline saat startup, gunakan cache offline jika token ada
-        console.warn('Tidak dapat menghubungi server auth saat ini, menggunakan cache:', netErr);
-        const storedProfile = await AsyncStorage.getItem(ASYNC_PROFILE_KEY);
-        const storedHistory = await AsyncStorage.getItem(ASYNC_HISTORY_KEY);
-        if (!isMountedRef.current) return;
-
-        if (storedProfile) {
-          setUserProfile(JSON.parse(storedProfile));
-        }
-        if (storedHistory) {
-          setReportHistory(JSON.parse(storedHistory));
-        }
-        setIsAuthenticated(true);
-        return;
-      }
-    } catch (error) {
-      if (error?.name === 'AbortError' || !isMountedRef.current) return;
-      console.error('Error saat verifikasi sesi', error);
-      setIsAuthenticated(false);
-    } finally {
-      if (sessionControllerRef.current === controller) {
-        sessionControllerRef.current = null;
-      }
-      if (isMountedRef.current) {
-        setIsLoadingSession(false);
-      }
-    }
-  }, []);
+  }, [checkActiveSession, clearSession]);
 
   // ----------------------------------------------------
   // 2. LOGIKA LOGIN & VALIDASI
@@ -252,71 +200,42 @@ export const useAuth = () => {
     setIsSubmitting(true);
 
     try {
-      const baseUrl = getApiBaseUrl();
-      const response = await fetch(`${baseUrl}${API_ENDPOINTS.LOGIN}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          email: emailTrimmed,
-          password: passwordTrimmed,
-        }),
-      });
-
-      const data = await response.json().catch(() => ({}));
-
-      if (response.ok && data.token) {
-        // 1. Simpan token JWT ke SecureStore (native) atau in-memory (web)
-        await saveAuthToken(data.token);
-
-        // 2. Simpan profil user non-sensitif ke AsyncStorage
-        const profile = data.user || {
-          name: 'Mahasiswa',
-          email: emailTrimmed,
-          nim: '-',
-          major: '-',
-        };
-        await AsyncStorage.setItem(ASYNC_PROFILE_KEY, JSON.stringify(profile));
-
-        // 3. Pastikan history pelaporan ada di AsyncStorage
-        const storedHistory = await AsyncStorage.getItem(ASYNC_HISTORY_KEY);
-        if (!storedHistory) {
-          await AsyncStorage.setItem(ASYNC_HISTORY_KEY, JSON.stringify(INITIAL_REPORTS_HISTORY));
-          setReportHistory(INITIAL_REPORTS_HISTORY);
-        } else {
-          setReportHistory(JSON.parse(storedHistory));
-        }
-
-        // Update state aplikasi
-        setUserProfile(profile);
-        setIsAuthenticated(true);
-        setActiveTab('Home');
-
-        // Reset form login
-        setLoginEmail('');
-        setLoginPassword('');
-        return;
-      }
-
-      // Validasi Gagal dari backend (400 / 401)
-      if (response.status === 400 || response.status === 401) {
-        setAuthError(data.error || 'Email atau kata sandi salah. Silakan periksa kembali!');
-        return;
-      }
-
-      setAuthError(data.error || `Terjadi kesalahan saat masuk (${response.status})`);
-    } catch (err) {
-      console.error('Error saat proses autentikasi', err);
-      setAuthError(
-        `Gagal terhubung ke server backend (${getApiBaseUrl()}). Pastikan server backend telah aktif.`
+      const data = await apiClient.post(
+        API_ENDPOINTS.LOGIN,
+        { email: emailTrimmed, password: passwordTrimmed },
+        { emit401: false }
       );
+
+      if (!data?.token || !data?.user) {
+        setAuthError('Respons server tidak valid. Silakan coba lagi.');
+        return;
+      }
+
+      // 1. Simpan token JWT ke SecureStore (native) atau in-memory (web)
+      await saveAuthToken(data.token);
+
+      // 2. Simpan profil user non-sensitif ke AsyncStorage
+      await AsyncStorage.setItem(ASYNC_PROFILE_KEY, JSON.stringify(data.user));
+
+      // Update state aplikasi
+      setUserProfile(data.user);
+      setIsAuthenticated(true);
+      setActiveTab('Home');
+
+      // Reset form login
+      setLoginEmail('');
+      setLoginPassword('');
+    } catch (error) {
+      logger.error('Error saat proses autentikasi', error);
+      if (error instanceof ApiError && error.status === 401 && !error.data?.error) {
+        setAuthError('Email atau kata sandi salah. Silakan periksa kembali!');
+      } else {
+        setAuthError(getAuthErrorMessage(error));
+      }
     } finally {
       setIsSubmitting(false);
     }
   };
-
 
   // ----------------------------------------------------
   // 3. LOGIKA REGISTER & VALIDASI
@@ -367,31 +286,20 @@ export const useAuth = () => {
     setIsSubmitting(true);
 
     try {
-      const baseUrl = getApiBaseUrl();
-      const response = await fetch(`${baseUrl}${API_ENDPOINTS.REGISTER}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
+      const data = await apiClient.post(
+        API_ENDPOINTS.REGISTER,
+        {
           name: nameTrimmed,
           nim: nimTrimmed,
           major: majorTrimmed,
           email: emailTrimmed,
           password: passwordTrimmed,
-        }),
-      });
+        },
+        { emit401: false }
+      );
 
-      const data = await response.json().catch(() => ({}));
-
-      if (response.status === 409) {
-        setAuthError('Email atau NIM sudah terdaftar. Silakan langsung masuk!');
-        return;
-      }
-
-      if (!response.ok || !data.token || !data.user) {
-        setAuthError(data.error || `Pendaftaran gagal (${response.status})`);
+      if (!data?.token || !data?.user) {
+        setAuthError('Respons server tidak valid. Silakan coba lagi.');
         return;
       }
 
@@ -401,9 +309,6 @@ export const useAuth = () => {
       // 2. Simpan profil non-sensitif ke AsyncStorage
       await AsyncStorage.setItem(ASYNC_PROFILE_KEY, JSON.stringify(data.user));
 
-      // 3. Inisialisasi riwayat pelaporan kosong untuk user baru
-      await AsyncStorage.setItem(ASYNC_HISTORY_KEY, JSON.stringify([]));
-      setReportHistory([]);
       setUserProfile(data.user);
       setIsAuthenticated(true);
       setActiveTab('Home');
@@ -417,11 +322,13 @@ export const useAuth = () => {
       setRegConfirmPassword('');
 
       showAlert('Registrasi Berhasil', `Selamat datang di KampusCare, ${data.user.name}!`);
-    } catch (err) {
-      console.error('Error saat proses pendaftaran', err);
-      setAuthError(
-        `Gagal terhubung ke server backend (${getApiBaseUrl()}). Pastikan server backend telah aktif.`
-      );
+    } catch (error) {
+      logger.error('Error saat proses pendaftaran', error);
+      if (error instanceof ApiError && error.status === 409) {
+        setAuthError('Email atau NIM sudah terdaftar. Silakan langsung masuk!');
+      } else {
+        setAuthError(getAuthErrorMessage(error));
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -430,45 +337,24 @@ export const useAuth = () => {
   // ----------------------------------------------------
   // 4. LOGIKA LOGOUT: HAPUS TOKEN DARI SECURESTORE & RESET SESSION
   // ----------------------------------------------------
-  const handleLogout = async (beforeLogout) => {
+  const handleLogout = async () => {
     const performLogoutAction = async () => {
+      // 1. Cabut token di backend (blacklist). Kegagalan tidak menghalangi logout lokal.
       try {
-        const token = await getAuthToken();
+        await apiClient.post(API_ENDPOINTS.LOGOUT, null, { emit401: false });
+      } catch (error) {
+        logger.warn('Gagal memanggil endpoint logout backend:', error);
+      }
 
-        if (beforeLogout) {
-          await beforeLogout();
-        }
-
-        // 1. Panggil endpoint POST /api/auth/logout untuk mencabut token (Blacklist di backend)
-        if (token) {
-          try {
-            const baseUrl = getApiBaseUrl();
-            await fetch(`${baseUrl}${API_ENDPOINTS.LOGOUT}`, {
-              method: 'POST',
-              headers: {
-                Authorization: `Bearer ${token}`,
-                Accept: 'application/json',
-              },
-            });
-          } catch (logoutApiErr) {
-            console.warn('Gagal memanggil endpoint logout backend:', logoutApiErr);
-          }
-        }
-
-        // 2. Hapus token sesi dari SecureStore (dan reset in-memory web token)
-        await removeAuthToken();
-
-        // 3. Reset authentication state pada aplikasi
-        setIsAuthenticated(false);
-        setActiveTab('Home');
+      // 2. Hapus token + profil cache, reset state auth
+      await clearSession();
+      if (isMountedRef.current) {
         setAuthMode('login');
         setAuthError('');
         setAuthSuccess('');
-
-        showAlert('Logout Berhasil', 'Sesi telah ditutup dan token telah dicabut.');
-      } catch (error) {
-        console.error('Error saat proses logout', error);
       }
+
+      showAlert('Logout Berhasil', 'Anda telah keluar dari akun.');
     };
 
     if (Platform.OS === 'web') {
@@ -492,57 +378,9 @@ export const useAuth = () => {
     }
   };
 
-  // ----------------------------------------------------
-  // 5. FITUR SIMULASI TAMBAH LAPORAN (ASYNCSTORAGE)
-  // ----------------------------------------------------
-  const handleCreateNewReport = async (photoUri, details = {}) => {
-    try {
-      const savedPhotoUri = photoUri ? await saveReportPhoto(photoUri) : null;
-      const newReportItem = {
-        id: Date.now().toString(),
-        title: 'Kerusakan Fasilitas Kampus',
-        location: details.location?.trim() || 'Belum ditentukan',
-        location_detail: details.location?.trim() || 'Belum ditentukan',
-        ...(details.latitude !== undefined && details.longitude !== undefined
-          ? {
-              latitude: details.latitude,
-              longitude: details.longitude,
-              location_address: details.locationAddress || details.location?.trim() || '',
-              location_accuracy: details.locationAccuracy ?? null,
-              is_inside_campus: details.isInsideCampus ?? null,
-            }
-          : {}),
-        status: 'Diproses',
-        date: 'Hari ini',
-        ...(details.description?.trim()
-          ? { description: details.description.trim() }
-          : {}),
-        ...(savedPhotoUri ? { photoUri: savedPhotoUri } : {}),
-      };
-
-      const updatedHistory = [newReportItem, ...reportHistory];
-
-      // Simpan riwayat non-sensitif ke AsyncStorage
-      await AsyncStorage.setItem(ASYNC_HISTORY_KEY, JSON.stringify(updatedHistory));
-      setReportHistory(updatedHistory);
-
-      showAlert(
-        'Laporan Terkirim! 📸',
-        'Laporan kerusakan, deskripsi, dan foto berhasil disimpan ke riwayat lokal (AsyncStorage).'
-      );
-      return true;
-    } catch (error) {
-      console.error('Gagal menambahkan laporan', error);
-      showAlert(
-        'Laporan Gagal Disimpan',
-        'Laporan belum dapat disimpan. Periksa ruang penyimpanan perangkat, lalu coba lagi.'
-      );
-      return false;
-    }
-  };
-
-  // Bantuan isi akun demo (Mahasiswa atau Admin)
+  // Bantuan isi akun demo (hanya aktif saat mode development)
   const handleFillDemoAccount = (role = 'mahasiswa') => {
+    if (!__DEV__) return;
     if (role === 'admin') {
       setLoginEmail('admin@kampuscare.ac.id');
       setLoginPassword('admin123');
@@ -587,14 +425,12 @@ export const useAuth = () => {
 
     // Data States
     userProfile,
-    reportHistory,
 
     // Handlers
     checkActiveSession,
     handleLogin,
     handleRegister,
     handleLogout,
-    handleCreateNewReport,
     handleFillDemoAccount,
     showAlert,
   };

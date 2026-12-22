@@ -3,6 +3,8 @@
  * (misal penanganan 401 Unauthorized dan trigger auto logout).
  */
 
+import logger from '../utils/logger';
+
 class AuthHandler {
   constructor() {
     this.listeners = {
@@ -34,7 +36,7 @@ class AuthHandler {
       try {
         cb();
       } catch (err) {
-        console.error('Error in on401 callback:', err);
+        logger.error('Error in on401 callback:', err);
       }
     });
   }
@@ -44,7 +46,7 @@ class AuthHandler {
       try {
         cb();
       } catch (err) {
-        console.error('Error in onLogout callback:', err);
+        logger.error('Error in onLogout callback:', err);
       }
     });
   }

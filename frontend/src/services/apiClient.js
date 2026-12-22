@@ -1,6 +1,7 @@
 import { getApiBaseUrl } from '../constants/api';
-import { getAuthToken } from '../hooks/useAuth';
+import { getAuthToken } from './tokenStorage';
 import authHandler from './authHandler';
+import logger from '../utils/logger';
 
 const DEFAULT_TIMEOUT_MS = 10000;
 
@@ -24,6 +25,7 @@ async function request(endpoint, options = {}) {
     timeoutMs = DEFAULT_TIMEOUT_MS,
     isMultipart = false,
     signal: externalSignal = null,
+    emit401 = true,
   } = options;
 
   const baseUrl = getApiBaseUrl();
@@ -72,8 +74,11 @@ async function request(endpoint, options = {}) {
 
     // Tangani respons 401 (Unauthorized / Token Expired / Blacklisted)
     if (response.status === 401) {
-      authHandler.emit401();
+      if (emit401) {
+        authHandler.emit401();
+      }
       const errData = await response.json().catch(() => ({}));
+      if (controller.signal.aborted) throw new Error('aborted');
       throw new ApiError(
         errData.error || 'Sesi telah kedaluwarsa. Silakan login kembali.',
         401,
@@ -83,6 +88,7 @@ async function request(endpoint, options = {}) {
 
     // Parse JSON
     const data = await response.json().catch(() => ({}));
+    if (controller.signal.aborted) throw new Error('aborted');
 
     if (!response.ok) {
       throw new ApiError(
@@ -94,12 +100,14 @@ async function request(endpoint, options = {}) {
 
     return data;
   } catch (error) {
-    // Tangani pembatalan request dari caller (unmount / filter berubah) vs timeout
-    if (error.name === 'AbortError') {
-      if (!didTimeout && externalSignal?.aborted) {
-        throw error;
+    // Berbasis signal (bukan error.name): expo/fetch native melempar FetchError biasa saat abort.
+    if (controller.signal.aborted) {
+      if (!didTimeout) {
+        const abortError = new Error('Request dibatalkan');
+        abortError.name = 'AbortError';
+        throw abortError;
       }
-      console.warn(`[apiClient] Request timeout ke: ${fullUrl}`);
+      logger.warn(`[apiClient] Request timeout ke: ${fullUrl}`);
       throw new ApiError('Koneksi waktu habis (timeout). Silakan coba lagi.', 408);
     }
 
@@ -108,7 +116,7 @@ async function request(endpoint, options = {}) {
     }
 
     const message = error instanceof Error ? error.message : String(error || '');
-    console.warn(`[apiClient] Gagal fetch ke ${fullUrl}:`, message);
+    logger.warn(`[apiClient] Gagal fetch ke ${fullUrl}:`, message);
 
     const isNetwork = /network request failed|failed to fetch|fetch failed|networkerror|internet disconnected|connection (?:refused|reset|timed out)/i.test(
       message
@@ -121,7 +129,7 @@ async function request(endpoint, options = {}) {
       );
     }
 
-    throw new ApiError(message || 'Terjadi kesalahan pada jaringan', 0);
+    throw new ApiError('Terjadi kesalahan pada jaringan. Silakan coba lagi.', 0);
   } finally {
     clearTimeout(timer);
     if (externalSignal) {

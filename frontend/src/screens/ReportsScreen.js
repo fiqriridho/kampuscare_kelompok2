@@ -14,8 +14,10 @@ import {
   Platform,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { getApiBaseUrl, resolveAssetUrl, API_ENDPOINTS } from '../constants/api';
+import { getApiBaseUrl, resolveAssetUrl } from '../constants/api';
+import { useAppState } from '../context/AppStateContext';
 import ReportFilterTabs from '../components/ReportFilterTabs';
+import logger from '../utils/logger';
 
 // Format tanggal ramah pengguna
 const formatDate = (dateStr) => {
@@ -67,17 +69,23 @@ const ReportListItem = React.memo(function ReportListItem({
   onOpenEvidenceModal,
   onProcessReport,
 }) {
+  const { colors } = useAppState();
   const badge = getBadgeStyle(item.status);
   const damagePhotoFullUrl = resolveAssetUrl(item.photo_url, baseUrl);
   const evidencePhotoFullUrl = resolveAssetUrl(item.evidence_photo_url, baseUrl);
 
   return (
-    <View style={styles.card}>
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: colors.surface, borderColor: colors.border },
+      ]}
+    >
       {/* Header Kartu: Judul & Badge Status */}
       <View style={styles.cardHeader}>
         <View style={{ flex: 1, paddingRight: 8 }}>
-          <Text style={styles.cardTitle}>{item.title}</Text>
-          <Text style={styles.cardSubtitle}>
+          <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{item.title}</Text>
+          <Text style={[styles.cardSubtitle, { color: colors.textSecondary }]}>
             📍 {item.location_detail || item.classroom_name || 'Kampus'} • 👤{' '}
             {item.reporter_name || 'Mahasiswa'}
           </Text>
@@ -91,7 +99,9 @@ const ReportListItem = React.memo(function ReportListItem({
 
       {/* Deskripsi Kerusakan */}
       {item.description ? (
-        <Text style={styles.cardDescription}>{item.description}</Text>
+        <Text style={[styles.cardDescription, { color: colors.textPrimary }]}>
+          {item.description}
+        </Text>
       ) : null}
 
       {/* Baris Foto: Foto Kerusakan & Foto Bukti */}
@@ -104,14 +114,26 @@ const ReportListItem = React.memo(function ReportListItem({
           >
             <Image
               source={{ uri: damagePhotoFullUrl }}
-              style={styles.photoThumb}
+              style={[
+                styles.photoThumb,
+                { borderColor: colors.accent, backgroundColor: colors.surfaceAlt },
+              ]}
               resizeMode="cover"
             />
-            <Text style={styles.photoThumbLabel}>📸 Foto Kerusakan</Text>
+            <Text style={[styles.photoThumbLabel, { color: colors.accent }]}>
+              📸 Foto Kerusakan
+            </Text>
           </TouchableOpacity>
         ) : (
-          <View style={styles.noPhotoBox}>
-            <Text style={styles.noPhotoText}>Tanpa Foto Kerusakan</Text>
+          <View
+            style={[
+              styles.noPhotoBox,
+              { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.noPhotoText, { color: colors.textSecondary }]}>
+              Tanpa Foto Kerusakan
+            </Text>
           </View>
         )}
 
@@ -123,7 +145,10 @@ const ReportListItem = React.memo(function ReportListItem({
           >
             <Image
               source={{ uri: evidencePhotoFullUrl }}
-              style={[styles.photoThumb, { borderColor: '#10B981' }]}
+              style={[
+                styles.photoThumb,
+                { borderColor: '#10B981', backgroundColor: colors.surfaceAlt },
+              ]}
               resizeMode="cover"
             />
             <Text style={[styles.photoThumbLabel, { color: '#059669' }]}>
@@ -142,8 +167,10 @@ const ReportListItem = React.memo(function ReportListItem({
       </View>
 
       {/* Footer: Waktu & Tombol Aksi Admin */}
-      <View style={styles.cardFooter}>
-        <Text style={styles.cardDate}>🕒 {formatDate(item.created_at)}</Text>
+      <View style={[styles.cardFooter, { borderTopColor: colors.border }]}>
+        <Text style={[styles.cardDate, { color: colors.textSecondary }]}>
+          🕒 {formatDate(item.created_at)}
+        </Text>
 
         {/* Kontrol Aksi Transisi Status */}
         {item.status === 'menunggu' && (
@@ -191,6 +218,8 @@ export default function ReportsScreen({
   userProfile,
   authToken,
 }) {
+  const { colors } = useAppState();
+
   // Modal State untuk Upload Bukti & Penyelesaian
   const [selectedReport, setSelectedReport] = useState(null);
   const [evidenceModalVisible, setEvidenceModalVisible] = useState(false);
@@ -251,7 +280,7 @@ export default function ReportsScreen({
         setEvidencePhoto({ uri: res.assets[0].uri });
       }
     } catch (err) {
-      console.error('Gagal memilih foto bukti:', err);
+      logger.error('Gagal memilih foto bukti:', err);
       Alert.alert('Gagal', 'Tidak dapat membuka galeri perangkat');
     }
   };
@@ -273,7 +302,7 @@ export default function ReportsScreen({
         setEvidencePhoto({ uri: res.assets[0].uri });
       }
     } catch (err) {
-      console.error('Gagal mengambil foto dari kamera:', err);
+      logger.error('Gagal mengambil foto dari kamera:', err);
       Alert.alert('Gagal', 'Tidak dapat membuka kamera perangkat');
     }
   };
@@ -312,7 +341,7 @@ export default function ReportsScreen({
 
       Alert.alert('Sukses 🎉', 'Laporan berhasil diselesaikan dan bukti perbaikan telah tersimpan.');
     } catch (err) {
-      console.error('Gagal menyelesaikan perbaikan:', err);
+      logger.error('Gagal menyelesaikan perbaikan:', err);
       Alert.alert(
         'Gagal Menyelesaikan',
         err.message || 'Terjadi kesalahan saat memproses laporan'
@@ -369,13 +398,15 @@ export default function ReportsScreen({
       {/* Header Halaman */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerGreeting}>
+          <Text style={[styles.headerGreeting, { color: colors.textSecondary }]}>
             Administrator • {userProfile?.name || 'Admin'}
           </Text>
-          <Text style={styles.headerTitle}>Tugas Perbaikan Fasilitas</Text>
+          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
+            Tugas Perbaikan Fasilitas
+          </Text>
         </View>
         <TouchableOpacity
-          style={styles.refreshIconBtn}
+          style={[styles.refreshIconBtn, { backgroundColor: colors.surfaceAlt }]}
           onPress={handleRefresh}
           activeOpacity={0.7}
         >
@@ -393,8 +424,10 @@ export default function ReportsScreen({
       {/* Konten Utama */}
       {isLoadingReports && !isRefreshing ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#4F46E5" />
-          <Text style={styles.loadingText}>Memuat tugas perbaikan fasilitas...</Text>
+          <ActivityIndicator size="large" color={colors.accent} />
+          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
+            Memuat tugas perbaikan fasilitas...
+          </Text>
         </View>
       ) : reportsError && reports.length === 0 ? (
         <View style={styles.errorContainer}>
@@ -420,21 +453,33 @@ export default function ReportsScreen({
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={handleRefresh}
-              colors={['#4F46E5']}
-              tintColor="#4F46E5"
+              colors={[colors.accent]}
+              tintColor={colors.accent}
             />
           }
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
+            <View
+              style={[
+                styles.emptyContainer,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
               <Text style={styles.emptyIcon}>🎉</Text>
-              <Text style={styles.emptyTitle}>Tidak Ada Tugas</Text>
-              <Text style={styles.emptySubtext}>
+              <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+                Tidak Ada Tugas
+              </Text>
+              <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>
                 {filterStatus !== 'Semua'
                   ? `Tidak ada laporan dengan status "${filterStatus}".`
                   : 'Semua fasilitas kampus dalam kondisi baik atau laporan belum masuk.'}
               </Text>
-              <TouchableOpacity style={styles.emptyRetryBtn} onPress={handleRefresh}>
-                <Text style={styles.emptyRetryBtnText}>Periksa Ulang</Text>
+              <TouchableOpacity
+                style={[styles.emptyRetryBtn, { backgroundColor: colors.accent }]}
+                onPress={handleRefresh}
+              >
+                <Text style={[styles.emptyRetryBtnText, { color: colors.onAccent }]}>
+                  Periksa Ulang
+                </Text>
               </TouchableOpacity>
             </View>
           }
@@ -451,9 +496,11 @@ export default function ReportsScreen({
         onRequestClose={() => !isSubmittingEvidence && setEvidenceModalVisible(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Upload Bukti Perbaikan</Text>
-            <Text style={styles.modalSubtitle}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>
+              Upload Bukti Perbaikan
+            </Text>
+            <Text style={[styles.modalSubtitle, { color: colors.textSecondary }]}>
               Laporan: {selectedReport?.title}
             </Text>
 
@@ -462,14 +509,16 @@ export default function ReportsScreen({
               <View style={styles.modalPreviewContainer}>
                 <Image
                   source={{ uri: evidencePhoto.uri }}
-                  style={styles.modalPreviewImage}
+                  style={[styles.modalPreviewImage, { backgroundColor: colors.surfaceAlt }]}
                   resizeMode="cover"
                 />
                 <TouchableOpacity
-                  style={styles.changePhotoBtn}
+                  style={[styles.changePhotoBtn, { backgroundColor: colors.surfaceAlt }]}
                   onPress={() => setEvidencePhoto(null)}
                 >
-                  <Text style={styles.changePhotoBtnText}>Ganti Foto</Text>
+                  <Text style={[styles.changePhotoBtnText, { color: colors.textSecondary }]}>
+                    Ganti Foto
+                  </Text>
                 </TouchableOpacity>
               </View>
             ) : selectedReport?.evidence_photo_url ? (
@@ -478,7 +527,7 @@ export default function ReportsScreen({
                   source={{
                     uri: resolveAssetUrl(selectedReport.evidence_photo_url),
                   }}
-                  style={styles.modalPreviewImage}
+                  style={[styles.modalPreviewImage, { backgroundColor: colors.surfaceAlt }]}
                   resizeMode="cover"
                 />
                 <Text style={styles.existingEvidenceNote}>
@@ -486,37 +535,61 @@ export default function ReportsScreen({
                 </Text>
               </View>
             ) : (
-              <View style={styles.photoPickerBox}>
-                <Text style={styles.photoPickerPrompt}>
+              <View
+                style={[
+                  styles.photoPickerBox,
+                  { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                ]}
+              >
+                <Text style={[styles.photoPickerPrompt, { color: colors.textPrimary }]}>
                   Pilih foto bukti hasil perbaikan fasilitas:
                 </Text>
                 <View style={styles.photoPickerButtons}>
                   <TouchableOpacity
-                    style={styles.pickerBtn}
+                    style={[
+                      styles.pickerBtn,
+                      { backgroundColor: colors.surface, borderColor: colors.border },
+                    ]}
                     onPress={handlePickEvidenceCamera}
                     activeOpacity={0.8}
                   >
                     <Text style={styles.pickerBtnIcon}>📷</Text>
-                    <Text style={styles.pickerBtnText}>Kamera</Text>
+                    <Text style={[styles.pickerBtnText, { color: colors.textPrimary }]}>
+                      Kamera
+                    </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={styles.pickerBtn}
+                    style={[
+                      styles.pickerBtn,
+                      { backgroundColor: colors.surface, borderColor: colors.border },
+                    ]}
                     onPress={handlePickEvidenceGallery}
                     activeOpacity={0.8}
                   >
                     <Text style={styles.pickerBtnIcon}>🖼️</Text>
-                    <Text style={styles.pickerBtnText}>Galeri</Text>
+                    <Text style={[styles.pickerBtnText, { color: colors.textPrimary }]}>
+                      Galeri
+                    </Text>
                   </TouchableOpacity>
                 </View>
               </View>
             )}
 
             {/* Input Catatan Perbaikan */}
-            <Text style={styles.noteLabel}>Catatan Perbaikan (Opsional)</Text>
+            <Text style={[styles.noteLabel, { color: colors.textPrimary }]}>
+              Catatan Perbaikan (Opsional)
+            </Text>
             <TextInput
-              style={styles.noteInput}
+              style={[
+                styles.noteInput,
+                {
+                  backgroundColor: colors.surfaceAlt,
+                  borderColor: colors.border,
+                  color: colors.textPrimary,
+                },
+              ]}
               placeholder="Contoh: AC telah dibersihkan dan freon diisi ulang"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={colors.textSecondary}
               value={completionNote}
               onChangeText={setCompletionNote}
               multiline
@@ -526,11 +599,13 @@ export default function ReportsScreen({
             {/* Tombol Aksi Modal */}
             <View style={styles.modalActionsRow}>
               <TouchableOpacity
-                style={styles.modalCancelBtn}
+                style={[styles.modalCancelBtn, { backgroundColor: colors.surfaceAlt }]}
                 onPress={() => setEvidenceModalVisible(false)}
                 disabled={isSubmittingEvidence}
               >
-                <Text style={styles.modalCancelBtnText}>Batal</Text>
+                <Text style={[styles.modalCancelBtnText, { color: colors.textSecondary }]}>
+                  Batal
+                </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -587,6 +662,9 @@ export default function ReportsScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    width: '100%',
+    maxWidth: 960,
+    alignSelf: 'center',
     paddingHorizontal: 20,
     paddingTop: 16,
   },

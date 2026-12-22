@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "kampus-care",
+    "name": "KampusCare",
     "slug": "kampus-care",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,10 +8,13 @@
     "scheme": "kampuscare",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.kampuscare.kelompok2",
+      "buildNumber": "1",
       "icon": "./assets/expo.icon"
     },
     "android": {
       "package": "com.kampuscare.kelompok2",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -30,7 +33,8 @@
         "expo-camera",
         {
           "cameraPermission": "Izinkan KampusCare mengakses kamera untuk mengambil foto laporan kerusakan.",
-          "recordAudioAndroid": false
+          "recordAudioAndroid": false,
+          "microphonePermission": false
         }
       ],
       [

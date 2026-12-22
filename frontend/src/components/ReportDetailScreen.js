@@ -9,8 +9,11 @@ import {
 } from 'react-native';
 import { API_ENDPOINTS } from '../constants/api';
 import { apiClient } from '../services/apiClient';
+import { useAppState } from '../context/AppStateContext';
+import logger from '../utils/logger';
 
 export default function ReportDetailScreen({ reportId, onBack }) {
+  const { colors } = useAppState();
   const [report, setReport] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
@@ -45,7 +48,7 @@ export default function ReportDetailScreen({ reportId, onBack }) {
       setReport(response.data);
     } catch (error) {
       if (error?.name === 'AbortError' || !isMountedRef.current) return;
-      console.error('Gagal memuat detail laporan:', error);
+      logger.error('Gagal memuat detail laporan:', error);
       setErrorMessage(error.message || 'Detail laporan tidak dapat dimuat.');
     } finally {
       if (activeControllerRef.current === controller) {
@@ -62,51 +65,62 @@ export default function ReportDetailScreen({ reportId, onBack }) {
   }, [loadReport]);
 
   return (
-    <View style={styles.container}>
-      <TouchableOpacity onPress={onBack} style={styles.backButton}>
-        <Text style={styles.backButtonText}>‹ Kembali ke Home</Text>
-      </TouchableOpacity>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={styles.innerWrapper}>
+        <TouchableOpacity onPress={onBack} style={styles.backButton}>
+          <Text style={[styles.backButtonText, { color: colors.accent }]}>‹ Kembali ke Home</Text>
+        </TouchableOpacity>
 
-      {isLoading ? (
-        <View style={styles.stateContainer}>
-          <ActivityIndicator size="large" color="#4F46E5" />
-          <Text style={styles.stateText}>Memuat detail laporan...</Text>
-        </View>
-      ) : errorMessage ? (
-        <View style={styles.stateContainer}>
-          <Text style={styles.errorText}>{errorMessage}</Text>
-          <TouchableOpacity onPress={loadReport} style={styles.retryButton}>
-            <Text style={styles.retryButtonText}>Coba Lagi</Text>
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <ScrollView contentContainerStyle={styles.content}>
-          <Text style={styles.heading}>Detail Laporan</Text>
-          <Text style={styles.title}>{report.title || 'Laporan Kerusakan Fasilitas'}</Text>
-          <Text style={styles.status}>
-            Status: {String(report.status || 'menunggu')}
-          </Text>
-
-          <View style={styles.section}>
-            <Text style={styles.label}>Lokasi</Text>
-            <Text style={styles.value}>
-              {report.location_detail || report.location || 'Tidak tersedia'}
+        {isLoading ? (
+          <View style={styles.stateContainer}>
+            <ActivityIndicator size="large" color={colors.accent} />
+            <Text style={[styles.stateText, { color: colors.textSecondary }]}>
+              Memuat detail laporan...
             </Text>
           </View>
-          <View style={styles.section}>
-            <Text style={styles.label}>Deskripsi</Text>
-            <Text style={styles.value}>{report.description || 'Tidak ada deskripsi.'}</Text>
+        ) : errorMessage ? (
+          <View style={styles.stateContainer}>
+            <Text style={[styles.errorText, { color: colors.error }]}>{errorMessage}</Text>
+            <TouchableOpacity
+              onPress={loadReport}
+              style={[styles.retryButton, { backgroundColor: colors.accent }]}
+            >
+              <Text style={[styles.retryButtonText, { color: colors.onAccent }]}>Coba Lagi</Text>
+            </TouchableOpacity>
           </View>
-          <View style={styles.section}>
-            <Text style={styles.label}>Tanggal</Text>
-            <Text style={styles.value}>
-              {report.created_at
-                ? new Date(report.created_at).toLocaleString('id-ID')
-                : 'Tidak tersedia'}
+        ) : (
+          <ScrollView contentContainerStyle={styles.content}>
+            <Text style={[styles.heading, { color: colors.textSecondary }]}>Detail Laporan</Text>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>
+              {report.title || 'Laporan Kerusakan Fasilitas'}
             </Text>
-          </View>
-        </ScrollView>
-      )}
+            <Text style={[styles.status, { color: colors.accent }]}>
+              Status: {String(report.status || 'menunggu')}
+            </Text>
+
+            <View style={[styles.section, { borderTopColor: colors.border }]}>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>Lokasi</Text>
+              <Text style={[styles.value, { color: colors.textPrimary }]}>
+                {report.location_detail || report.location || 'Tidak tersedia'}
+              </Text>
+            </View>
+            <View style={[styles.section, { borderTopColor: colors.border }]}>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>Deskripsi</Text>
+              <Text style={[styles.value, { color: colors.textPrimary }]}>
+                {report.description || 'Tidak ada deskripsi.'}
+              </Text>
+            </View>
+            <View style={[styles.section, { borderTopColor: colors.border }]}>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>Tanggal</Text>
+              <Text style={[styles.value, { color: colors.textPrimary }]}>
+                {report.created_at
+                  ? new Date(report.created_at).toLocaleString('id-ID')
+                  : 'Tidak tersedia'}
+              </Text>
+            </View>
+          </ScrollView>
+        )}
+      </View>
     </View>
   );
 }
@@ -115,6 +129,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F8FAFC',
+    alignItems: 'center',
+  },
+  innerWrapper: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 760,
   },
   backButton: {
     paddingHorizontal: 20,

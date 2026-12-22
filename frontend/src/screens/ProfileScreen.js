@@ -9,19 +9,14 @@ import {
   Platform,
   TextInput,
   Switch,
+  ActivityIndicator,
 } from 'react-native';
 import { getApiBaseUrl, resolveAssetUrl } from '../constants/api';
 import { useAppState } from '../context/AppStateContext';
-
-let ProfileMapView = null;
-let ProfileMarker = null;
-if (Platform.OS !== 'web') {
-  const Maps = require('react-native-maps');
-  ProfileMapView = Maps.default;
-  ProfileMarker = Maps.Marker;
-}
+import { MapView as ProfileMapView, Marker as ProfileMarker } from '../utils/nativeMaps';
 
 const ProfileHistoryItem = React.memo(function ProfileHistoryItem({ item, baseUrl }) {
+  const { colors } = useAppState();
   const resolvedPhotoUrl = resolveAssetUrl(item.photo_url, baseUrl);
   const photoSource = resolvedPhotoUrl
     ? { uri: resolvedPhotoUrl }
@@ -42,75 +37,89 @@ const ProfileHistoryItem = React.memo(function ProfileHistoryItem({ item, baseUr
       })
     : item.date || 'Hari ini';
 
+  const rawLat = item.latitude ?? item.location_latitude;
+  const rawLng = item.longitude ?? item.location_longitude;
   const hasCoords =
-    (item.latitude !== undefined || item.location_latitude !== undefined) &&
-    (item.longitude !== undefined || item.location_longitude !== undefined);
-  const lat = hasCoords ? Number(item.latitude ?? item.location_latitude) : 0;
-  const lng = hasCoords ? Number(item.longitude ?? item.location_longitude) : 0;
+    rawLat !== null &&
+    rawLat !== undefined &&
+    rawLng !== null &&
+    rawLng !== undefined &&
+    Number.isFinite(Number(rawLat)) &&
+    Number.isFinite(Number(rawLng));
+  const lat = hasCoords ? Number(rawLat) : 0;
+  const lng = hasCoords ? Number(rawLng) : 0;
 
   return (
-    <View style={styles.historyCard}>
-      {photoSource ? (
-        <Image
-          source={photoSource}
-          style={styles.historyPhoto}
-          accessibilityLabel="Foto laporan kerusakan"
-        />
-      ) : null}
-      <View style={{ flex: 1 }}>
-        <Text style={styles.historyTitle}>{item.title}</Text>
-        <Text style={styles.historyLocation}>
-          📍 {item.location_detail || item.location || 'Kampus'}
-        </Text>
-        {hasCoords ? (
-          <View style={styles.historyLocationInfo}>
-            <Text style={styles.historyCoordinates}>
-              {lat.toFixed(6)}, {lng.toFixed(6)}
-            </Text>
-            {item.location_address || item.address ? (
-              <Text style={styles.historyAddress} numberOfLines={2}>
-                {item.location_address || item.address}
-              </Text>
-            ) : null}
-            {ProfileMapView ? (
-              <ProfileMapView
-                style={styles.historyMap}
-                scrollEnabled={false}
-                zoomEnabled={false}
-                pitchEnabled={false}
-                rotateEnabled={false}
-                initialRegion={{
-                  latitude: lat,
-                  longitude: lng,
-                  latitudeDelta: 0.004,
-                  longitudeDelta: 0.004,
-                }}
-              >
-                <ProfileMarker
-                  coordinate={{
-                    latitude: lat,
-                    longitude: lng,
-                  }}
-                />
-              </ProfileMapView>
-            ) : null}
-          </View>
+    <View
+      style={[
+        styles.historyCard,
+        { backgroundColor: colors.surface, borderColor: colors.border },
+      ]}
+    >
+      <View style={styles.historyTopRow}>
+        {photoSource ? (
+          <Image
+            source={photoSource}
+            style={[styles.historyPhoto, { backgroundColor: colors.surfaceAlt }]}
+            accessibilityLabel="Foto laporan kerusakan"
+          />
         ) : null}
-        {item.description ? (
-          <Text style={styles.historyDescription} numberOfLines={3}>
-            {item.description}
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.historyTitle, { color: colors.textPrimary }]}>{item.title}</Text>
+          <Text style={[styles.historyLocation, { color: colors.textSecondary }]}>
+            📍 {item.location_detail || item.location || 'Kampus'}
           </Text>
-        ) : null}
-        <Text style={styles.historyDate}>{dateDisplay}</Text>
+          {item.description ? (
+            <Text
+              style={[styles.historyDescription, { color: colors.textPrimary }]}
+              numberOfLines={3}
+            >
+              {item.description}
+            </Text>
+          ) : null}
+          <Text style={[styles.historyDate, { color: colors.textSecondary }]}>{dateDisplay}</Text>
+        </View>
+        <View
+          style={[
+            styles.reportStatusBadge,
+            isSuccess ? styles.badgeSuccess : isWarning ? styles.badgeDanger : styles.badgeWarning,
+          ]}
+        >
+          <Text style={styles.reportStatusText}>{statusDisplay}</Text>
+        </View>
       </View>
-      <View
-        style={[
-          styles.reportStatusBadge,
-          isSuccess ? styles.badgeSuccess : isWarning ? styles.badgeDanger : styles.badgeWarning,
-        ]}
-      >
-        <Text style={styles.reportStatusText}>{statusDisplay}</Text>
-      </View>
+      {hasCoords ? (
+        <View style={styles.historyLocationInfo}>
+          <Text style={[styles.historyCoordinates, { color: colors.textSecondary }]}>
+            {lat.toFixed(6)}, {lng.toFixed(6)}
+          </Text>
+          {item.location_address || item.address ? (
+            <Text
+              style={[styles.historyAddress, { color: colors.textPrimary }]}
+              numberOfLines={2}
+            >
+              {item.location_address || item.address}
+            </Text>
+          ) : null}
+          {ProfileMapView ? (
+            <ProfileMapView
+              style={styles.historyMap}
+              scrollEnabled={false}
+              zoomEnabled={false}
+              pitchEnabled={false}
+              rotateEnabled={false}
+              initialRegion={{
+                latitude: lat,
+                longitude: lng,
+                latitudeDelta: 0.004,
+                longitudeDelta: 0.004,
+              }}
+            >
+              <ProfileMarker coordinate={{ latitude: lat, longitude: lng }} />
+            </ProfileMapView>
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 });
@@ -118,6 +127,9 @@ const ProfileHistoryItem = React.memo(function ProfileHistoryItem({ item, baseUr
 export default function ProfileScreen({
   userProfile,
   reportHistory = [],
+  isLoading = false,
+  reportsError = null,
+  onRetryReports,
   handleLogout,
   authToken = null,
 }) {
@@ -158,6 +170,7 @@ export default function ProfileScreen({
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
       {/* Profile Header Card */}
@@ -167,46 +180,98 @@ export default function ProfileScreen({
           { backgroundColor: colors.surface, borderColor: colors.border },
         ]}
       >
-        <Image
-          source={{ uri: userProfile?.avatar || 'https://krs.umm.ac.id/Poto/2024/202410370110167.JPG' }}
-          style={styles.profileAvatarLarge}
-        />
+        {userProfile?.avatar ? (
+          <Image source={{ uri: userProfile.avatar }} style={styles.profileAvatarLarge} />
+        ) : (
+          <View style={[styles.profileAvatarLarge, { backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }]}>
+            <Text style={{ color: colors.onAccent, fontSize: 28, fontWeight: '800' }}>
+              {String(effectiveName || 'KC').trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase()}
+            </Text>
+          </View>
+        )}
         <Text style={[styles.profileName, { color: colors.textPrimary }]}>{effectiveName}</Text>
-        <Text style={styles.profileNim}>
+        <Text style={[styles.profileNim, { color: colors.textSecondary }]}>
           {userProfile?.role === 'admin' ? 'Role: Administrator' : `NIM: ${userProfile?.nim || '-'}`}
         </Text>
-        <Text style={styles.profileMajor}>{userProfile?.major || '-'}</Text>
+        <Text style={[styles.profileMajor, { color: colors.accent }]}>
+          {userProfile?.major || '-'}
+        </Text>
         {userProfile?.email && (
-          <Text style={styles.profileEmail}>✉️ {userProfile.email}</Text>
+          <Text style={[styles.profileEmail, { color: colors.textSecondary }]}>
+            ✉️ {userProfile.email}
+          </Text>
         )}
 
-        {/* Status Penyimpanan Profile & Session */}
-        <View style={styles.badgeProfileStorage}>
-          <Text style={styles.badgeProfileStorageText}>
-            ✓ Profil tersimpan di AsyncStorage (Non-Sensitif)
-          </Text>
-        </View>
-        <View style={styles.badgeSessionStorage}>
-          <Text style={styles.badgeSessionStorageText}>
-            {Platform.OS !== 'web'
-              ? '🔒 Sesi aktif terverifikasi dari Expo SecureStore'
-              : '💻 Sesi aktif terverifikasi (In-Memory Web Demo)'}
-          </Text>
-        </View>
+        {__DEV__ ? (
+          <>
+            <View style={styles.badgeProfileStorage}>
+              <Text style={styles.badgeProfileStorageText}>
+                ✓ Profil tersimpan di AsyncStorage (Non-Sensitif)
+              </Text>
+            </View>
+            <View style={styles.badgeSessionStorage}>
+              <Text style={styles.badgeSessionStorageText}>
+                {Platform.OS !== 'web'
+                  ? '🔒 Sesi aktif terverifikasi dari Expo SecureStore'
+                  : '💻 Sesi aktif terverifikasi (In-Memory Web Demo)'}
+              </Text>
+            </View>
+          </>
+        ) : null}
       </View>
 
       {/* Riwayat Pelaporan Header */}
       <View style={styles.sectionHeaderRow}>
-        <Text style={styles.sectionTitle}>Riwayat Pelaporan Saya</Text>
-        <Text style={styles.badgeCounterText}>{reportHistory.length} Laporan</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Riwayat Pelaporan Saya</Text>
+        <Text
+          style={[
+            styles.badgeCounterText,
+            { color: colors.accent, backgroundColor: colors.surfaceAlt },
+          ]}
+        >
+          {reportHistory.length} Laporan
+        </Text>
       </View>
 
-      {/* List Riwayat Pelaporan / Empty State */}
-      {reportHistory.length === 0 ? (
-        <View style={styles.emptyHistoryCard}>
+      {/* List Riwayat Pelaporan: loading → error + retry → empty → list */}
+      {isLoading && reportHistory.length === 0 ? (
+        <View
+          style={[
+            styles.emptyHistoryCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <ActivityIndicator size="small" color={colors.accent} />
+          <Text style={[styles.emptyHistorySubtext, { color: colors.textSecondary }]}>
+            Memuat riwayat laporan...
+          </Text>
+        </View>
+      ) : reportsError && reportHistory.length === 0 ? (
+        <View style={styles.errorCard}>
+          <Text style={styles.errorCardTitle}>Gagal Memuat Laporan</Text>
+          <Text style={styles.errorCardMessage}>{reportsError}</Text>
+          <TouchableOpacity
+            style={styles.errorRetryButton}
+            onPress={onRetryReports}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Coba Lagi memuat laporan"
+          >
+            <Text style={styles.errorRetryButtonText}>Coba Lagi</Text>
+          </TouchableOpacity>
+        </View>
+      ) : reportHistory.length === 0 ? (
+        <View
+          style={[
+            styles.emptyHistoryCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
           <Text style={styles.emptyHistoryIcon}>📝</Text>
-          <Text style={styles.emptyHistoryText}>Belum ada riwayat laporan kerusakan.</Text>
-          <Text style={styles.emptyHistorySubtext}>
+          <Text style={[styles.emptyHistoryText, { color: colors.textSecondary }]}>
+            Belum ada riwayat laporan kerusakan.
+          </Text>
+          <Text style={[styles.emptyHistorySubtext, { color: colors.textSecondary }]}>
             Gunakan tab Camera untuk membuat laporan pertama Anda.
           </Text>
         </View>
@@ -221,7 +286,12 @@ export default function ProfileScreen({
         <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
           Pengaturan & Preferensi
         </Text>
-        <Text style={styles.badgeCounterText}>
+        <Text
+          style={[
+            styles.badgeCounterText,
+            { color: colors.accent, backgroundColor: colors.surfaceAlt },
+          ]}
+        >
           {isHydrated ? 'Tersimpan' : 'Memuat...'}
         </Text>
       </View>
@@ -237,7 +307,7 @@ export default function ProfileScreen({
           <View style={styles.settingHeaderRow}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
-                Nama Tampilan (Global State)
+                Nama Tampilan
               </Text>
               <Text style={[styles.settingHint, { color: colors.textSecondary }]}>
                 Perubahan langsung tampil di Home & Profile.
@@ -245,11 +315,11 @@ export default function ProfileScreen({
             </View>
             {!isEditingName && (
               <TouchableOpacity
-                style={styles.smallActionBtn}
+                style={[styles.smallActionBtn, { backgroundColor: colors.surfaceAlt }]}
                 onPress={() => setIsEditingName(true)}
                 activeOpacity={0.8}
               >
-                <Text style={styles.smallActionBtnText}>Ubah</Text>
+                <Text style={[styles.smallActionBtnText, { color: colors.accent }]}>Ubah</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -271,21 +341,21 @@ export default function ProfileScreen({
                 placeholderTextColor={colors.textSecondary}
               />
               <TouchableOpacity
-                style={styles.saveNameBtn}
+                style={[styles.saveNameBtn, { backgroundColor: colors.accent }]}
                 onPress={handleSaveName}
                 activeOpacity={0.8}
               >
-                <Text style={styles.saveNameBtnText}>Simpan</Text>
+                <Text style={[styles.saveNameBtnText, { color: colors.onAccent }]}>Simpan</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={styles.cancelNameBtn}
+                style={[styles.cancelNameBtn, { backgroundColor: colors.surfaceAlt }]}
                 onPress={() => {
                   setNameDraft(effectiveName);
                   setIsEditingName(false);
                 }}
                 activeOpacity={0.8}
               >
-                <Text style={styles.cancelNameBtnText}>Batal</Text>
+                <Text style={[styles.cancelNameBtnText, { color: colors.textPrimary }]}>Batal</Text>
               </TouchableOpacity>
             </View>
           ) : null}
@@ -300,7 +370,7 @@ export default function ProfileScreen({
               Tema Gelap (Dark Mode)
             </Text>
             <Text style={[styles.settingHint, { color: colors.textSecondary }]}>
-              Disimpan di AsyncStorage dan pulih setelah restart.
+              Preferensi tampilan disimpan otomatis di perangkat.
             </Text>
           </View>
           <Switch value={isDark} onValueChange={toggleTheme} />
@@ -322,44 +392,56 @@ export default function ProfileScreen({
         </View>
 
         <TouchableOpacity
-          style={styles.resetPrefsBtn}
+          style={[styles.resetPrefsBtn, { backgroundColor: colors.surfaceAlt }]}
           onPress={resetPreferences}
           activeOpacity={0.8}
         >
-          <Text style={styles.resetPrefsBtnText}>Reset Preferensi Tersimpan</Text>
+          <Text style={[styles.resetPrefsBtnText, { color: colors.textSecondary }]}>
+            Reset Preferensi Tersimpan
+          </Text>
         </TouchableOpacity>
       </View>
 
-      {/* Monitor App Lifecycle (Task 03) */}
-      <View style={styles.sectionHeaderRow}>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-          App Lifecycle Monitor
-        </Text>
-        <Text style={styles.badgeCounterText}>{appState.toUpperCase()}</Text>
-      </View>
-
-      <View
-        style={[
-          styles.settingsCard,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <Text style={[styles.settingHint, { color: colors.textSecondary, marginBottom: 8 }]}>
-          {lastBackgroundAt
-            ? `Terakhir masuk background: ${new Date(lastBackgroundAt).toLocaleTimeString('id-ID')}`
-            : 'Belum berpindah ke background pada sesi ini.'}
-        </Text>
-        {lifecycleHistory.map((entry, index) => (
-          <View key={`${entry.at}-${index}`} style={styles.lifecycleRow}>
-            <Text style={[styles.lifecycleStateText, { color: colors.textPrimary }]}>
-              • {entry.state.toUpperCase()}
+      {__DEV__ ? (
+        <>
+          <View style={styles.sectionHeaderRow}>
+            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+              App Lifecycle Monitor
             </Text>
-            <Text style={[styles.lifecycleTimeText, { color: colors.textSecondary }]}>
-              {new Date(entry.at).toLocaleTimeString('id-ID')}
+            <Text
+              style={[
+                styles.badgeCounterText,
+                { color: colors.accent, backgroundColor: colors.surfaceAlt },
+              ]}
+            >
+              {appState.toUpperCase()}
             </Text>
           </View>
-        ))}
-      </View>
+
+          <View
+            style={[
+              styles.settingsCard,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.settingHint, { color: colors.textSecondary, marginBottom: 8 }]}>
+              {lastBackgroundAt
+                ? `Terakhir masuk background: ${new Date(lastBackgroundAt).toLocaleTimeString('id-ID')}`
+                : 'Belum berpindah ke background pada sesi ini.'}
+            </Text>
+            {lifecycleHistory.map((entry, index) => (
+              <View key={`${entry.at}-${index}`} style={styles.lifecycleRow}>
+                <Text style={[styles.lifecycleStateText, { color: colors.textPrimary }]}>
+                  • {entry.state.toUpperCase()}
+                </Text>
+                <Text style={[styles.lifecycleTimeText, { color: colors.textSecondary }]}>
+                  {new Date(entry.at).toLocaleTimeString('id-ID')}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </>
+      ) : null}
 
       {/* Tombol Logout: Menghapus token dari SecureStore */}
       <TouchableOpacity
@@ -379,6 +461,11 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 20,
     paddingTop: 16,
+  },
+  content: {
+    width: '100%',
+    maxWidth: 960,
+    alignSelf: 'center',
   },
   profileHeaderCard: {
     backgroundColor: '#FFFFFF',
@@ -455,7 +542,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: '#1E293B',
-    marginBottom: 12,
+    marginBottom: 0,
   },
   badgeCounterText: {
     fontSize: 13,
@@ -495,11 +582,47 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 16,
     marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  historyTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  errorCard: {
+    backgroundColor: '#FEF2F2',
+    padding: 20,
+    borderRadius: 16,
+    alignItems: 'center',
+    marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#FECACA',
+    gap: 8,
+  },
+  errorCardTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#991B1B',
+    textAlign: 'center',
+  },
+  errorCardMessage: {
+    fontSize: 13,
+    color: '#B91C1C',
+    textAlign: 'center',
+    lineHeight: 19,
+  },
+  errorRetryButton: {
+    backgroundColor: '#DC2626',
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 10,
+    marginTop: 4,
+  },
+  errorRetryButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
   },
   historyPhoto: {
     width: 56,
@@ -519,7 +642,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   historyLocationInfo: {
-    marginTop: 6,
+    marginTop: 10,
   },
   historyCoordinates: {
     fontSize: 11,
@@ -557,6 +680,9 @@ const styles = StyleSheet.create({
   },
   badgeWarning: {
     backgroundColor: '#FEF3C7',
+  },
+  badgeDanger: {
+    backgroundColor: '#FEE2E2',
   },
   reportStatusText: {
     fontSize: 12,
