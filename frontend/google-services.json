@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "205251438348",
+    "project_id": "kampus-care-9994f",
+    "storage_bucket": "kampus-care-9994f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:205251438348:android:4bf21bca2f32a0ef070b29",
+        "android_client_info": {
+          "package_name": "com.kampuscare.kelompok2"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBq3ofbl1zP-T53INWa5MyWzFVQyBV9gwo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
