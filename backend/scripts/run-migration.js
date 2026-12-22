@@ -47,21 +47,12 @@ async function runMigration() {
       ]
     );
     console.log(`Demo account mahasiswa@kampuscare.ac.id created (NIM: ${demoNim}).`);
-  } else {
-    await pool.query(
-      'UPDATE users SET password_hash = $1 WHERE LOWER(email) = $2',
-      [
-        '$2b$10$3SEb9tTbvEd90Y9ik/ZchOrinKUdcVhyB7fQ/44eoQXyN/qjmIBF2',
-        'mahasiswa@kampuscare.ac.id',
-      ]
-    );
-    console.log('Mahasiswa demo password hash verified.');
   }
 
   await pool.query(
     `INSERT INTO users (name, nim, email, password_hash, major, avatar_url, role)
      VALUES ($1, NULL, $2, $3, $4, $5, 'admin')
-     ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash`,
+     ON CONFLICT (email) DO NOTHING`,
     [
       'Admin KampusCare',
       'admin@kampuscare.ac.id',
@@ -70,7 +61,7 @@ async function runMigration() {
       `${avatarBase}/?name=Admin&background=4F46E5&color=fff`,
     ]
   );
-  console.log('Admin demo account verified.');
+  console.log('Admin demo account ensured (existing password kept).');
 
   await pool.query(
     `SELECT setval(pg_get_serial_sequence('users', 'id'), COALESCE((SELECT MAX(id) FROM users), 1))`
