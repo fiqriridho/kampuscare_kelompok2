@@ -16,6 +16,10 @@ const {
   getReportById,
   updateReport,
 } = require('../data/reports');
+const {
+  notifyAdminsOfNewReport,
+  notifyReporterOfStatusChange,
+} = require('../services/pushService');
 
 const router = express.Router();
 
@@ -165,6 +169,9 @@ router.post('/', authMiddleware, requireRole('mahasiswa'), parseReportUpload, as
       photo_url: uploadedPhotoUrl,
     });
 
+    // Fire-and-forget: gagal push tidak menggagalkan pembuatan laporan
+    void notifyAdminsOfNewReport(report);
+
     return res.status(201).json({ data: report });
   } catch (error) {
     if (uploadedPhotoUrl) {
@@ -223,6 +230,12 @@ router.patch('/:id', authMiddleware, async (req, res, next) => {
     }
 
     const updatedReport = await updateReport(req.params.id, updates, req.user.userId);
+
+    if (updates.status && updates.status !== report.status) {
+      // Fire-and-forget: gagal push tidak menggagalkan update status
+      void notifyReporterOfStatusChange(updatedReport || report, updates.status);
+    }
+
     return res.json({ data: updatedReport });
   } catch (error) {
     return next(error);

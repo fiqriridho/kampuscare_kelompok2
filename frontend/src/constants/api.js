@@ -105,4 +105,5 @@ export const API_ENDPOINTS = {
   REPORT_PHOTO: (id) => `/api/reports/${id}/photo`,
   REPORT_EVIDENCE_PHOTO: (id) => `/api/reports/${id}/evidence-photo`,
   REPORT_HISTORY: (id) => `/api/reports/${id}/history`,
+  PUSH_TOKEN: '/api/push/token',
 };

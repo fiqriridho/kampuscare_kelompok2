@@ -1,0 +1,373 @@
+ 
+const navTitles=[
+ 'State Management & App Lifecycle',
+ 'Mengapa state penting?',
+ 'State dalam interaksi',
+ 'Cakupan state',
+ 'Memilih tools yang tepat',
+ 'Menyimpan state',
+ 'App lifecycle',
+ 'Merespons perubahan AppState',
+ 'Tiga tugas Sprint 10',
+ 'Demo dan kriteria selesai'
+];
+const notes=[
+ 'Pembuka materi: State Management & App Lifecycle pada aplikasi React Native.',
+ 'Buka dengan pengalaman sehari-hari: setelah pengguna mengubah nama profil, apakah semua bagian aplikasi langsung menampilkan data yang sama? Tekankan bahwa masalahnya bukan sekadar tampilan, tetapi sumber data dan alur perubahan.',
+ 'Demonstrasikan tombol masuk dan keluar. Tanyakan kepada mahasiswa: informasi apa yang berubah di layar setelah status login berubah? Hubungkan jawaban dengan konsep state sebagai data yang menentukan tampilan saat ini.',
+ 'Gunakan contoh React Native. Modal terbuka adalah local state; profil pengguna yang dibaca Home dan Profile adalah global state; daftar pengumuman dari backend adalah server state. Tekankan bahwa cakupan menentukan tempat pengelolaan.',
+ 'Minta mahasiswa memilih skenario sebelum melihat rekomendasi. useState untuk state lokal; Context API untuk membagikan nilai dalam component tree; Zustand untuk state global yang lebih kompleks. Tidak ada tool yang otomatis paling baik untuk semua kasus.',
+ 'Jelaskan perbedaan data sementara dan data persisten. Jalankan simulasi simpan dan restart. Hubungkan ke AsyncStorage pada React Native, lalu jelaskan bahwa aplikasi perlu memuat kembali data tersimpan ketika mulai (hydration).',
+ 'Jelaskan lifecycle sebagai perubahan kondisi operasional aplikasi. Berikan contoh saat mahasiswa berpindah ke WhatsApp lalu kembali ke React Native. Bedakan aplikasi berada di background dari aplikasi yang dihentikan.',
+ 'Fokus pada pola subscribe, merespons perubahan, dan cleanup. Tunjukkan bahwa listener harus dilepas ketika komponen tidak lagi membutuhkannya agar tidak terjadi listener ganda atau pekerjaan yang tertinggal.',
+ 'Jelaskan tiga deliverable Sprint 10. Minta tim membagi pekerjaan, tetapi pastikan integrasi diuji sebagai satu alur: state lintas halaman, persistensi setelah restart, dan respons terhadap perubahan lifecycle.',
+ 'Gunakan checklist sebagai kriteria demonstrasi. Mahasiswa harus memperlihatkan perilaku aplikasi, bukan hanya menunjukkan potongan kode. Minta mereka menjelaskan mengapa state berada pada cakupan dan penyimpanan yang dipilih.'
+];
+const slides=[
+{cover:true,label:'WEEK 12 · REACT NATIVE',title:'STATE MANAGEMENT & APP LIFECYCLE',subtitle:'',body:()=>''},
+{label:'PEMBUKA · SPRINT 10',title:'Aplikasi yang baik menjaga konsistensi ketika data berubah.',subtitle:'State management dan app lifecycle pada React Native',body:()=>`
+ 
+ 
+ Masalah yang akan kita pecahkan 
+ Pengguna mengubah profil di satu halaman. Apa yang harus terjadi di halaman lain? 
+ 
+ 01 Tanpa pengelolaan state Home masih menampilkan nama lama, sementara Profile sudah menampilkan nama baru. Pengguna melihat dua informasi yang saling bertentangan. 
+ 
+ 
+ 02 Dengan state yang terkelola Perubahan disimpan pada sumber state yang tepat. Komponen yang memakai data tersebut menerima nilai terbaru dan UI diperbarui. 
+ 
+ ✓ Tujuan Sprint 10 React Native konsisten saat pengguna berpindah halaman, menutup aplikasi, lalu membukanya kembali. 
+ 
+ 
+ Alur utama 
+ 
+ 1 User action Pengguna mengubah profil atau menekan tombol. 
+ 2 State change Nilai aplikasi diperbarui. 
+ 3 UI render Komponen membaca nilai terbaru. 
+ 4 Consistent UI Informasi tetap selaras. 
+ 
+ Pertanyaan pemantik Di mana data profil seharusnya dikelola? Pikirkan semua layar yang membutuhkan data yang sama. Jika setiap layar menyimpan salinannya sendiri, perubahan mudah tidak sinkron. Diskusikan: apakah nama pengguna hanya dipakai di halaman Profile, atau juga di Home, navigasi, dan pengaturan? 
+ 
+ `},
+{label:'KONSEP · STATE',title:'State menentukan apa yang sedang ditampilkan aplikasi.',subtitle:'Ubah kondisi pengguna dan lihat bagaimana layar React Native memperbarui informasi.',body:()=>`
+ 
+ 
+ 
+ 
+ 
+ 
+ 9:41 ●●●　◖ 
+ ♛ REACT NATIVE ♧ 
+ 
+ 
+ ⌂ Beranda 
+ ▣ Pengumuman 
+ ▦ Agenda 
+ ● Profil 
+ 
+ 
+ 
+ 
+ Uji state Ubah kondisi, lalu amati isi layar. 
+ Masuk / Keluar 
+ Ubah nama profil 
+ Status awal: belum login. Layar menampilkan ajakan masuk. 
+ 
+ 
+ 
+ 
+ 
+ Apa yang dimaksud state? 
+ Data yang sedang diingat aplikasi pada saat tertentu. 
+ React Native perlu mengetahui siapa pengguna yang sedang aktif, halaman yang dibuka, serta data apa yang harus ditampilkan. Ketika status login berubah, bagian layar yang bergantung pada status itu ikut berubah. 
+ Contoh: isLoggedIn = false menampilkan tombol Masuk. Ketika nilainya menjadi true , nama akun dan akses profil ditampilkan. 
+ 
+ 
+ 01 · Input Pengguna menekan Masuk atau mengubah profil. 
+ 02 · State Nilai akun atau nama pengguna diperbarui. 
+ 03 · Render Komponen membaca nilai state terbaru. 
+ 04 · UI Informasi yang terlihat ikut berubah. 
+ 
+ Perhatikan layar ponsel: perubahan bukan hanya mengganti label, tetapi mengubah kartu akun, sapaan, dan informasi yang tersedia di halaman. 
+ 
+ `},
+{label:'KONSEP · CAKUPAN STATE',title:'Tentukan state berdasarkan siapa yang membutuhkannya.',subtitle:'Cakupan penggunaan membantu menentukan lokasi pengelolaan state.',body:()=>`
+ 
+ 
+ Pilih jenis state 
+ 
+ ◻ Local Satu komponen atau bagian UI. 
+ ◫ Global Dibutuhkan beberapa komponen/halaman. 
+ ▤ Server Berasal dari backend atau API. 
+ 
+ Local state Perubahan terbatas pada komponen Contoh React Native: apakah modal konfirmasi sedang terbuka? Komponen modal dapat mengelola kondisi ini tanpa membagikannya ke seluruh aplikasi. Pertanyaan: jika modal ditutup, apakah halaman Home perlu mengetahui perubahan tersebut? Biasanya tidak. 
+ 
+ 
+ Contoh dalam satu aplikasi 
+ L Local · Modal terbuka Nilai hanya diperlukan oleh komponen modal dan pemicunya. 
+ G Global · Data pengguna Nama dan status akun dibaca oleh Home, Profile, dan Settings. 
+ S Server · Pengumuman Daftar pengumuman berasal dari backend; aplikasi perlu menangani loading, success, dan error. 
+ Jangan menjadikan semua state global. Bagikan hanya state yang memang dibutuhkan lintas komponen. 
+ 
+ 
+ Local · Satu komponen Nilai hanya dibutuhkan oleh satu bagian UI, misalnya modal. 
+ Global · Lintas komponen Nilai yang sama dibaca oleh Home, Profile, dan Settings. 
+ Server · Sumber backend Data API perlu status loading, success, dan error. 
+ 
+ `},
+{label:'KONSEP · TOOLS',title:'Pilih tools sesuai kompleksitas dan cakupan.',subtitle:'Mulai dari cara paling sederhana; naikkan abstraksi ketika kebutuhan aplikasi memang memerlukannya.',body:()=>`
+ 
+ 
+ Pilih skenario 
+ 
+ 01 Toggle tema pada satu layar Hanya satu komponen yang menggunakan nilai ini. 
+ 02 Data profil dibutuhkan beberapa komponen Nilai dibagikan melalui component tree. 
+ 03 Global state makin kompleks Butuh store terpusat dan akses state yang lebih praktis. 
+ 
+ Urutan keputusan: tentukan cakupan data → lihat berapa komponen yang memakainya → pilih solusi paling sederhana yang tetap mudah dirawat. 
+ 
+ 
+ Rekomendasi awal useState Gunakan useState ketika nilai hanya dipakai di satu komponen, misalnya status modal atau input pencarian lokal. Hook ini membuat komponen dapat merender ulang ketika nilai state diperbarui. Contoh: const [isOpen, setIsOpen] = useState(false) 
+ Aturan praktis Gunakan state lokal jika cakupannya lokal. Gunakan Context API ketika beberapa komponen dalam satu tree perlu menerima nilai yang sama. Pertimbangkan Zustand ketika pengelolaan global mulai lebih kompleks. 
+ Context API dan Zustand bukan pilihan yang harus dipakai bersamaan. Pilih berdasarkan kebutuhan, struktur, dan kompleksitas. 
+ 
+ 
+ 1 · useState Pilihan awal untuk state lokal dengan cakupan terbatas. 
+ 2 · Context API Bagikan nilai ke beberapa komponen dalam satu tree. 
+ 3 · Zustand Store terpusat ketika state bersama makin kompleks. 
+ 
+ `},
+{label:'KONSEP · PERSISTENCE',title:'Data tertentu harus tetap ada setelah aplikasi ditutup.',subtitle:'State sementara hilang saat sesi berakhir; state persisten disimpan agar dapat dipulihkan.',body:()=>`
+ 
+ 
+ Simulasi penyimpanan React Native 
+ 
+ Nama pengguna 
+ Preferensi tema Terang Gelap 
+ Simpan state Simulasikan restart Hapus simpanan 
+ Ubah data, simpan, lalu simulasikan aplikasi dibuka kembali. 
+ 
+ 
+ 01 · Simpan Tulis nilai penting ke storage. 
+ 02 · Restart Memori sesi dimulai ulang. 
+ 03 · Pulihkan Muat kembali nilai tersimpan. 
+ 
+ 
+ 
+ TEMPORARY STATE Hanya hidup selama sesi Contoh: teks pencarian sementara atau status modal terbuka. Ketika aplikasi dimulai ulang, nilainya biasanya kembali ke nilai awal. 
+ PERSISTENT STATE Disimpan dan dipulihkan Contoh: preferensi tema atau sesi tertentu yang memang perlu bertahan. Pada React Native, AsyncStorage dapat digunakan untuk penyimpanan key-value secara lokal. 
+ Dua proses penting Hydration → Rehydration Hydration: aplikasi memuat nilai dari penyimpanan ketika dimulai. Rehydration: state aplikasi dikembalikan dari nilai yang tersimpan agar pengguna melanjutkan dari kondisi sebelumnya. Simpan hanya data yang memang aman dan perlu dipertahankan. Jangan menyimpan rahasia atau token sensitif secara sembarangan. 
+ 
+ `},
+{label:'KONSEP · APP LIFECYCLE',title:'Sistem mengubah kondisi aplikasi; aplikasi harus merespons.',subtitle:'Pilih kondisi lifecycle untuk melihat apa yang benar-benar dilihat pengguna pada layar React Native.',body:()=>`
+ 
+ 
+ 01 Launch Mulai dibuka 
+ 02 Active Di depan layar 
+ 03 Inactive Interupsi sementara 
+ 04 Background Pindah aplikasi 
+ 05 Terminated Proses berhenti 
+ 
+ 
+ 
+ Status aktif ACTIVE — React Native siap digunakan Aplikasi berada di foreground. Pengguna dapat membuka Beranda, membaca pengumuman, dan berpindah ke Profil. Respons aplikasi: tampilkan UI normal dan izinkan interaksi. Pastikan data yang terlihat menggunakan state terbaru. 
+ 
+ ! Perhatikan perbedaan status Background tidak sama dengan Terminated. Pada background, aplikasi berada di belakang layar; pada terminated, proses aplikasi sudah dihentikan oleh sistem atau pengguna. 
+ 
+ ACTIVE · INTERAKSI DIIZINKAN 
+ 
+ 
+ 
+ 
+ 
+ 
+ ● Foreground 
+ Ⅱ Inactive 
+ ▱ Background 
+ ■ Stopped 
+ 
+ 
+ 
+ `},
+{label:'IMPLEMENTASI · APPSTATE',title:'Gunakan AppState untuk merespons perubahan status.',subtitle:'Pola implementasi: pasang listener, tangani perubahan, lalu lepaskan listener saat tidak diperlukan.',body:()=>`
+ 
+ 
+ Contoh React Native 
+ import { AppState } from 'react-native'; const subscription = AppState.addEventListener( 'change', nextState =&gt; { console.log('App State:', nextState); } ); // Lepaskan ketika sudah tidak digunakan subscription.remove(); 
+ Import Subscribe Handle event Cleanup Salin kode 
+ Pilih bagian kode untuk memahami fungsinya. 
+ 
+ 
+ Coba perubahan status 
+ 
+ Simulasi event AppState Pilih status. Bayangkan listener menerima event perubahan dari sistem operasi. 
+ Active Background Inactive 
+ AppState change → active. Aplikasi berada di depan layar. 
+ 
+ Mengapa cleanup penting? Hindari listener yang tertinggal Jika komponen memasang listener berulang tetapi tidak pernah melepaskannya, satu perubahan status dapat memicu handler lebih dari sekali dan menyebabkan pekerjaan yang tidak diperlukan. Dalam komponen React, cleanup biasanya ditempatkan pada fungsi cleanup useEffect. 
+ 
+ 
+ 01 · Subscribe Daftarkan listener ke event change . 
+ 02 · Receive Terima status terbaru melalui nextState . 
+ 03 · Respond Sesuaikan UI atau proses sesuai status aplikasi. 
+ 04 · Cleanup Panggil subscription.remove() saat tidak digunakan. 
+ 
+ `},
+{label:'SPRINT · TUGAS',title:'Sprint 10 menggabungkan tiga kemampuan dalam React Native.',subtitle:'Setiap tugas menghasilkan perilaku yang dapat diperlihatkan saat demo.',body:()=>`
+ 
+ 
+ Pilih tugas untuk melihat detail 
+ 
+ TASK 01 Implement Global State Bagikan data pengguna ke Home, Profile, dan Settings. 
+ TASK 02 Implement Persistence Pertahankan data pilihan setelah aplikasi dibuka kembali. 
+ TASK 03 Handle App Lifecycle Respons terhadap perpindahan foreground dan background. 
+ 
+ Task 01 · Global state Satu sumber data untuk beberapa halaman Gunakan Context API atau Zustand. Kelola data pengguna pada satu sumber state, kemudian tampilkan data yang sama di halaman Home, Profile, dan Settings. Uji: ubah nama pada Profile, buka Home, lalu pastikan nama yang sama ditampilkan. 
+ 
+ 
+ Hasil yang harus terlihat 01 Data konsisten lintas halaman. 02 Data penting pulih setelah restart. 03 Aplikasi merespons perubahan lifecycle. 
+ Tugas tidak selesai hanya karena kode berhasil dibuat. Setiap perilaku perlu dibuktikan melalui alur penggunaan aplikasi. 
+ 
+ 
+ Bukti 1 · Sinkronisasi Ubah nama pada Profile; nilai yang sama muncul di Home. 
+ Bukti 2 · Pemulihan Restart aplikasi; preferensi yang disimpan tetap tersedia. 
+ Bukti 3 · Lifecycle Pindah ke background dan kembali tanpa state penting hilang. 
+ 
+ `},
+{label:'DEMO · SPRINT COMPLETION',title:'Buktikan perilaku aplikasi, bukan hanya potongan kode.',subtitle:'Gunakan checklist ini sebagai alur demonstrasi Sprint 10.',body:()=>`
+ 
+ 
+ Checklist demonstrasi 
+ 
+ Aplikasi React Native dapat dijalankan. 
+ Perubahan profil terlihat pada halaman lain. 
+ Global state tidak berbeda antarhalaman. 
+ Data penting tetap tersedia setelah restart. 
+ Aplikasi dapat berpindah ke background. 
+ Saat kembali, UI berada pada kondisi yang benar. 
+ Listener dibersihkan ketika tidak digunakan. 
+ 
+ Reset checklist Periksa hasil demo 
+ 0 dari 7 kriteria telah ditunjukkan. 
+ 
+ 
+ Definition of done State konsisten · Data bertahan · Lifecycle tertangani Sprint dinyatakan selesai ketika tiga kemampuan ini bekerja bersama dalam alur aplikasi yang nyata dan dapat dijelaskan oleh tim. Saat demo, jelaskan keputusan teknis: state apa yang dipilih, mengapa cakupannya demikian, data apa yang disimpan, dan bagaimana aplikasi menangani perubahan lifecycle. 
+ ★ Output Sprint 10 React Native lebih terstruktur, konsisten, dan mampu merespons perubahan kondisi aplikasi. 
+ 
+ 
+ Demonstrasikan Jalankan aplikasi dan tunjukkan perubahan data lintas halaman. 
+ Verifikasikan Tutup dan buka kembali aplikasi untuk memeriksa pemulihan data. 
+ Jelaskan Tunjukkan event lifecycle dan alasan listener harus dibersihkan. 
+ 
+ `}
+];
+let current=0,showNotes=false,presenter=false,isLogged=false,profileName='Mahasiswa',mockTab='Beranda',persisted=null,task='global';
+const $=id=>document.getElementById(id);
+function render(){
+ const s=slides[current];$('headLabel').textContent=`SLIDE ${String(current+1).padStart(2,'0')} / ${s.label}`;$('progressBar').style.width=`${(current+1)/slides.length*100}%`;$('progressText').textContent=`${current+1} / ${slides.length}`;
+ if(s.cover){
+ $('slide').innerHTML=` SLIDE 01 ${s.label} ${s.title} `;
+ }else{
+ $('slide').innerHTML=` SLIDE ${String(current+1).padStart(2,'0')} ${s.label} ${s.title} ${s.subtitle} ${s.body()}`;
+ }
+ $('notesText').textContent=notes[current];$('teacherNotes').classList.toggle('show',showNotes);$('notesBtn').classList.toggle('active',showNotes);$('presentBtn').classList.toggle('active',presenter);document.body.classList.toggle('presenter',presenter);
+ document.querySelectorAll('.nav button').forEach((b,i)=>b.classList.toggle('active',i===current));document.querySelectorAll('#dots button').forEach((b,i)=>b.classList.toggle('active',i===current));$('prevBtn').disabled=current===0;$('prevBtn').style.opacity=current===0?.45:1;$('nextBtn').textContent=current===slides.length-1?'Selesai ✓':'Berikutnya →';
+ if(current===2)updateLoginDemo();if(current===5)updatePersistPreview();if(current===6)setLife('ACTIVE');if(current===9)updateDemoCount();
+}
+function go(i){if(i =slides.length)return;current=i;render()}
+function initials(name){return name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('')||'EF';}
+function stateHomeMarkup(){
+ const account = isLogged
+ ? ` ${initials(profileName)} ${profileName} Akun aktif · pengguna terverifikasi Profil `
+ : ` ${initials(profileName)} ${profileName} Anda belum masuk ke akun Masuk `;
+ if(mockTab==='Beranda') return `
+ Selamat datang, ${profileName.split(' ')[0]}! ${isLogged?'Kelola aktivitas akademik Anda.':'Masuk untuk mengakses layanan personal.'} ${isLogged?'AKUN AKTIF':'GUEST'} 
+ ${account}
+ Menu utama Lihat semua 
+ ◉ Pengumuman Informasi kampus ▦ Agenda Jadwal kegiatan ▥ Statistik Ringkasan aktivitas ⚙ Pengaturan Preferensi aplikasi 
+ Informasi terbaru Semua 
+ ! Pembaruan informasi akademik Periksa pengumuman terbaru dari universitas melalui menu Pengumuman. `;
+ if(mockTab==='Pengumuman') return ` Pengumuman Informasi terbaru untuk mahasiswa. 3 BARU ${[['Jadwal perkuliahan','Pembaruan jadwal minggu ini.'],['Informasi akademik','Periksa pengumuman program studi.'],['Kegiatan kampus','Agenda kegiatan mahasiswa.']].map((x,i)=>` ${i+1} ${x[0]} ${x[1]} `).join('')}`;
+ if(mockTab==='Agenda') return ` Agenda Jadwal kegiatan Anda. MINGGU INI ${[['08:00','Kuliah Pemrograman Mobile','Ruang kelas'],['13:00','Diskusi kelompok','Project Sprint 10'],['15:30','Konsultasi akademik','Program studi']].map((x,i)=>` ${x[0].split(':')[0]} ${x[1]} ${x[0]} · ${x[2]} `).join('')}`;
+ return ` Profil pengguna Informasi akun pada React Native. ${isLogged?'AKTIF':'BELUM LOGIN'} ${account} ID Nama pengguna ${profileName} ✓ Status akun ${isLogged?'Sudah masuk':'Belum masuk'} ⚙ Preferensi Notifikasi dan pengaturan akun Ubah nama contoh `;
+}
+function renderStateScreen(){
+ const c=$('stateAppContent'); if(!c)return;
+ c.innerHTML=stateHomeMarkup();
+ document.querySelectorAll('#stateBottomNav [data-action="mock-tab"]').forEach(b=>b.classList.toggle('active',b.dataset.tab===mockTab));
+ const feedback=$('stateFeedback'); if(feedback && !feedback.dataset.manual){feedback.textContent=isLogged?'State login = true. React Native menampilkan akun aktif dan menu personal.':'State login = false. React Native menampilkan kondisi tamu dan ajakan masuk.';}
+}
+function updateLoginDemo(){renderStateScreen();}
+function setMockTab(tab){mockTab=tab;renderStateScreen();const f=$('stateFeedback');if(f){f.textContent='Halaman '+tab+' dibuka. Isi halaman membaca state akun yang sama: '+(isLogged?'sudah login':'belum login')+'.';f.dataset.manual='1';}}
+
+function updatePersistPreview(){if(!persisted)return;}
+function updateDemoCount(){const n=document.querySelectorAll('.demo-check:checked').length;$('demoFeedback').textContent=`${n} dari 7 kriteria telah ditunjukkan.`}
+function setScope(v){const info={local:['Local state','Perubahan terbatas pada komponen','Contoh React Native: apakah modal konfirmasi sedang terbuka? Komponen modal dapat mengelola kondisi ini tanpa membagikannya ke seluruh aplikasi.','Pertanyaan: jika modal ditutup, apakah halaman Home perlu mengetahui perubahan tersebut? Biasanya tidak.'],global:['Global state','Nilai dipakai lintas komponen atau halaman','Contoh React Native: nama, foto, dan status login dipakai oleh Home, Profile, dan Settings. Simpan pada sumber state bersama agar halaman tidak memiliki salinan yang berbeda.','Uji: ubah nama pada Profile, lalu buka Home. Kedua halaman harus membaca nilai yang sama.'],server:['Server state','Data berasal dari backend atau API','Contoh React Native: daftar pengumuman diperoleh dari server. Aplikasi perlu mengetahui apakah data sedang dimuat, berhasil diterima, atau gagal diambil.','Pikirkan: apakah data ini dibuat di perangkat, atau merupakan data yang menjadi tanggung jawab server?']};const x=info[v];$('scopeDetail').innerHTML=` ${x[0]} ${x[1]} ${x[2]} ${x[3]} `;document.querySelectorAll('[data-action="scope"]').forEach(b=>b.classList.toggle('active',b.dataset.scope===v));}
+function setToolCase(v){const info={local:['Rekomendasi awal','useState','Gunakan useState ketika nilai hanya dipakai di satu komponen, misalnya status modal atau input pencarian lokal. Hook ini membuat komponen merender ulang ketika state diperbarui.','Contoh: const [isOpen, setIsOpen] = useState(false)'],context:['Rekomendasi awal','Context API','Gunakan Context API untuk membagikan nilai ke banyak komponen dalam satu component tree, misalnya data pengguna yang dibutuhkan oleh beberapa screen.','Pola: sediakan nilai melalui Provider, lalu baca dari komponen yang membutuhkan.'],zustand:['Rekomendasi awal','Zustand','Pertimbangkan Zustand ketika global state makin kompleks dan tim membutuhkan store terpusat dengan akses state yang praktis.','Pola: buat store, definisikan state dan action, lalu gunakan selector di komponen.']};const x=info[v];$('toolDetail').innerHTML=` ${x[0]} ${x[1]} ${x[2]} ${x[3]} `;document.querySelectorAll('[data-action="toolcase"]').forEach(b=>b.classList.toggle('selected',b.dataset.case===v));}
+function lifeAppMarkup(){return `
+ 9:41 ●●●　◖ 
+ ♛ REACT NATIVE ♧ 
+ 
+ Selamat pagi, Mahasiswa! Ringkasan aktivitas kampus Anda. AKTIF 
+ RN Mahasiswa Status akun · Sudah masuk Profil 
+ Layanan utama Lihat semua 
+ ◉ Pengumuman Informasi kampus ▦ Agenda Jadwal hari ini ▥ Statistik Aktivitas ⚙ Pengaturan Preferensi 
+ Pengumuman terbaru Semua 
+ ! Informasi akademik Periksa pembaruan kegiatan dan jadwal perkuliahan. 
+ ⌂ Beranda ▣ Fitur ♧ Notifikasi ● Profil `;}
+function lifeHomeMarkup(){return ` 9:41 ●●●　◖ Layar utama ◉ Telepon ✉ Pesan ◉ Browser ♛ React Native ▦ Kalender ⚙ Pengaturan Ketuk ikon React Native untuk membuka kembali aplikasi. `;}
+function setLife(v){
+ const details={
+ LAUNCH:['Aplikasi mulai dijalankan','Sistem membuat proses aplikasi dan menjalankan inisialisasi awal.','Respons aplikasi: tampilkan splash/loading, siapkan konfigurasi, lalu muat state yang perlu dipulihkan.','LAUNCH · INISIALISASI'],
+ ACTIVE:['Aplikasi berada di foreground','Pengguna dapat berinteraksi dengan Beranda, membuka Pengumuman, Agenda, atau Profil.','Respons aplikasi: UI aktif dan menerima input. Perubahan state dapat langsung tercermin pada tampilan.','ACTIVE · INTERAKSI DIIZINKAN'],
+ INACTIVE:['Aplikasi tidak aktif sementara','Aplikasi mengalami transisi atau interupsi sistem. Layar dapat masih terlihat, tetapi interaksi sedang tidak aktif.','Respons aplikasi: tangani transisi dengan aman dan hindari menganggap pengguna sedang berinteraksi.','INACTIVE · INTERUPSI SEMENTARA'],
+ BACKGROUND:['Aplikasi berada di belakang layar','Pengguna berpindah ke aplikasi lain. React Native tidak lagi menjadi layar yang sedang digunakan.','Respons aplikasi: simpan draft atau state penting dan kelola proses yang tidak perlu berjalan di foreground.','BACKGROUND · DI BELAKANG LAYAR'],
+ TERMINATED:['Proses aplikasi dihentikan','React Native tidak lagi berjalan. Pengguna melihat launcher perangkat; membuka ikon akan memulai proses baru.','Respons aplikasi: pulihkan data persisten ketika aplikasi diluncurkan kembali. State sementara tidak boleh diasumsikan masih ada.','TERMINATED · PROSES BERHENTI']
+ };
+ const x=details[v];
+ $('lifeDetail').innerHTML=` Status terpilih · ${v} ${x[0]} ${x[1]} ${x[2]} `;
+ $('lifeStatusChip').textContent=x[3];
+ document.querySelectorAll('[data-action="life"]').forEach(b=>b.classList.toggle('active',b.dataset.life===v));
+ const screen=$('lifePhoneScreen');
+ if(v==='LAUNCH') screen.innerHTML=` ♛ REACT NATIVE Menyiapkan layanan kampus... Memuat data pengguna `;
+ else if(v==='TERMINATED') screen.innerHTML=lifeHomeMarkup();
+ else {
+ screen.innerHTML=lifeAppMarkup();
+ if(v==='INACTIVE') screen.insertAdjacentHTML('beforeend',` SYSTEM INTERRUPTION Interaksi dijeda sementara Contoh: panel sistem atau transisi aplikasi muncul. Layar React Native masih berada di belakang lapisan interupsi. Lanjutkan aplikasi `);
+ if(v==='BACKGROUND') screen.insertAdjacentHTML('beforeend',` APP SWITCHER 9:41 ${lifeAppMarkup()} React Native · Background Aplikasi masih berada dalam daftar aplikasi terbaru, tetapi bukan layar aktif yang sedang digunakan. Kembali ke React Native `);
+ }
+ const rail=[['●','Foreground','ACTIVE'],['Ⅱ','Inactive','INACTIVE'],['▱','Background','BACKGROUND'],['■','Stopped','TERMINATED']];
+ $('lifeStateRail').innerHTML=rail.map(([ic,label,key])=>` ${ic} ${label} `).join('');
+}
+
+function setTask(v){const info={global:['Task 01 · Global state','Satu sumber data untuk beberapa halaman','Gunakan Context API atau Zustand. Kelola data pengguna pada satu sumber state, kemudian tampilkan data yang sama di halaman Home, Profile, dan Settings.','Uji: ubah nama pada Profile, buka Home, lalu pastikan nama yang sama ditampilkan.'],persist:['Task 02 · State persistence','Pertahankan data setelah aplikasi dibuka kembali','Tentukan data yang memang perlu dipertahankan. Simpan menggunakan AsyncStorage, muat kembali saat aplikasi dimulai, lalu pulihkan nilai UI yang sesuai.','Uji: ubah preferensi, simpan, tutup aplikasi, buka lagi, dan pastikan nilainya dipulihkan.'],lifecycle:['Task 03 · App lifecycle','Respons terhadap perpindahan foreground dan background','Gunakan React Native AppState untuk mendeteksi perubahan status. Jalankan aksi yang relevan dan lepaskan listener ketika sudah tidak digunakan.','Uji: pindah ke aplikasi lain, kembali ke React Native, dan pastikan UI tetap konsisten.']};const x=info[v];$('taskDetail').innerHTML=` ${x[0]} ${x[1]} ${x[2]} ${x[3].split(':')[0]}: ${x[3].split(':').slice(1).join(':')} `;document.querySelectorAll('[data-action="task"]').forEach(b=>b.classList.toggle('active',b.dataset.task===v));}
+function toast(msg){const el=document.createElement('div');el.textContent=msg;el.style.cssText='position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#172b58;color:white;padding:10px 15px;border-radius:10px;font-size:11px;z-index:20;box-shadow:0 8px 24px #0004';document.body.appendChild(el);setTimeout(()=>el.remove(),1800)}
+const nav=$('nav');nav.innerHTML=navTitles.map((t,i)=>` ${String(i+1).padStart(2,'0')} ${t} `).join('');$('dots').innerHTML=slides.map((_,i)=>` `).join('');
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.go!==undefined){go(+b.dataset.go);return;}
+ const a=b.dataset.action;if(!a)return;
+ if(a==='toggle-login'){isLogged=!isLogged;if($('stateFeedback'))delete $('stateFeedback').dataset.manual;updateLoginDemo();$('stateFeedback').textContent=isLogged?'Pengguna berhasil masuk. Status login berubah menjadi true; UI menampilkan nama pengguna.':'Pengguna keluar. Status login berubah menjadi false; UI menampilkan kondisi belum login.';}
+ if(a==='rename-user'){profileName=profileName==='Mahasiswa'?'Pengguna':'Mahasiswa';if($('stateFeedback'))delete $('stateFeedback').dataset.manual;updateLoginDemo();$('stateFeedback').textContent='Nama profil diubah. Pada aplikasi sebenarnya, komponen lain yang membaca global state juga perlu menerima nilai terbaru.';}
+ if(a==='mock-tab'){setMockTab(b.dataset.tab);}
+ if(a==='scope')setScope(b.dataset.scope);
+ if(a==='toolcase')setToolCase(b.dataset.case);
+ if(a==='persist-save'){persisted={name:$('persistName').value,theme:$('persistTheme').value};$('persistFeedback').className='feedback good';$('persistFeedback').textContent=`Tersimpan: ${persisted.name} · Tema ${persisted.theme}. Sekarang simulasikan restart.`;}
+ if(a==='persist-restart'){if(persisted){$('persistName').value=persisted.name;$('persistTheme').value=persisted.theme;$('persistFeedback').className='feedback good';$('persistFeedback').textContent=`Aplikasi dibuka kembali. Nilai dipulihkan: ${persisted.name} · Tema ${persisted.theme}.`;}else{$('persistFeedback').className='feedback warn';$('persistFeedback').textContent='Belum ada data persisten. Setelah restart, aplikasi kembali ke nilai awal.';}}
+ if(a==='persist-clear'){persisted=null;$('persistFeedback').className='feedback warn';$('persistFeedback').textContent='Data tersimpan dihapus. Jika aplikasi direstart, tidak ada nilai yang dapat dipulihkan.';}
+ if(a==='life')setLife(b.dataset.life);
+ if(a==='life-open')setLife('LAUNCH');
+ if(a==='code-line'){const v=b.dataset.line;document.querySelectorAll('.code-line').forEach(x=>x.classList.toggle('selected',x.dataset.code===v));const msgs={'1':'Import AppState dari React Native agar komponen dapat membaca status aplikasi.','3':'addEventListener memasang listener untuk event change. Simpan subscription agar dapat dibersihkan.','5':'Handler menerima status terbaru melalui parameter nextState. Di sinilah aplikasi dapat menyesuaikan perilaku.','10':'subscription.remove() melepaskan listener ketika sudah tidak dibutuhkan.'};$('codeFeedback').textContent=msgs[v]||'Pilih bagian kode lainnya.';}
+ if(a==='event'){document.querySelectorAll('[data-action="event"]').forEach(x=>x.classList.toggle('active',x===b));const v=b.dataset.event;const m={active:'AppState change → active. Aplikasi kembali ke foreground dan dapat menerima interaksi.',background:'AppState change → background. Aplikasi berada di belakang layar; simpan kondisi penting yang diperlukan.',inactive:'AppState change → inactive. Aplikasi tidak aktif sementara; tangani transisi dengan aman.'};$('eventFeedback').textContent=m[v];}
+ if(a==='copy-code'){const code="import { AppState } from 'react-native'; const subscription = AppState.addEventListener( 'change', nextState => { console.log('App State:', nextState); } ); // Lepaskan ketika sudah tidak digunakan subscription.remove();";navigator.clipboard?.writeText(code).then(()=>toast('Kode berhasil disalin.')).catch(()=>toast('Clipboard tidak tersedia. Salin kode dari blok.'));}
+ if(a==='task')setTask(b.dataset.task);
+ if(a==='reset-demo'){document.querySelectorAll('.demo-check').forEach(x=>x.checked=false);updateDemoCount();$('demoFeedback').className='feedback';}
+ if(a==='validate-demo'){const n=document.querySelectorAll('.demo-check:checked').length;$('demoFeedback').className='feedback '+(n===7?'good':'warn');$('demoFeedback').textContent=n===7?'Lengkap: seluruh kriteria demo telah ditunjukkan.':'Belum lengkap: '+(7-n)+' kriteria masih perlu diperlihatkan.';}
+});
+document.addEventListener('change',e=>{if(e.target.classList.contains('demo-check'))updateDemoCount();});
+$('notesBtn').addEventListener('click',()=>{showNotes=!showNotes;$('teacherNotes').classList.toggle('show',showNotes);$('notesBtn').classList.toggle('active',showNotes);});
+$('presentBtn').addEventListener('click',()=>{presenter=!presenter;document.body.classList.toggle('presenter',presenter);$('presentBtn').classList.toggle('active',presenter);});
+$('fullBtn').addEventListener('click',()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.();});
+$('prevBtn').addEventListener('click',()=>go(current-1));$('nextBtn').addEventListener('click',()=>go(Math.min(current+1,slides.length-1)));
+document.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return;if(e.key==='ArrowRight')go(Math.min(current+1,slides.length-1));if(e.key==='ArrowLeft')go(Math.max(current-1,0));if(e.key==='Home')go(0);if(e.key==='End')go(slides.length-1);if(e.key.toLowerCase()==='f'){if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.();}});
+render();

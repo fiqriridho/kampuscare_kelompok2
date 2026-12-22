@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import logger from '../utils/logger';
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { prepareLocalNotifications } from '../services/notificationService';
+import { prepareLocalNotifications, registerPushToken } from '../services/notificationService';
 
 export default function useNotifications({
   isAuthenticated,
@@ -41,9 +41,11 @@ export default function useNotifications({
     }
 
     registrationAttempted.current = true;
-    prepareLocalNotifications().catch((error) => {
-      logger.error('Gagal menyiapkan notifikasi lokal:', error);
-    });
+    prepareLocalNotifications()
+      .then(() => registerPushToken())
+      .catch((error) => {
+        logger.error('Gagal menyiapkan notifikasi:', error);
+      });
   }, [isAuthenticated, isLoadingSession]);
 
   const handleNotificationResponse = useCallback((response) => {

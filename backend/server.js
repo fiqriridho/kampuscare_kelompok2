@@ -5,6 +5,7 @@ const { PORT, NODE_ENV, ALLOWED_ORIGINS } = require('./src/config/env');
 const authRoutes = require('./src/routes/auth');
 const roomsRoutes = require('./src/routes/rooms');
 const reportsRoutes = require('./src/routes/reports');
+const pushRoutes = require('./src/routes/push');
 
 const app = express();
 
@@ -57,6 +58,9 @@ app.use('/api/rooms', roomsRoutes);
 
 // Protected reports routes (/api/reports)
 app.use('/api/reports', reportsRoutes);
+
+// Protected push notification token routes (/api/push)
+app.use('/api/push', pushRoutes);
 
 // 404 handler
 app.use((req, res) => {

@@ -1,0 +1,345 @@
+ 
+const navTitles=[
+ 'From Slow App to Optimized App',
+ 'Apa itu app performance?',
+ 'Ukur sebelum optimasi',
+ 'Temukan performance bottleneck',
+ 'Rendering optimization',
+ 'Mobile memory management',
+ 'Mengenali memory leak',
+ 'Resource cleanup',
+ 'Data & image optimization',
+ 'Sprint 11 · Demo & completion'
+];
+const notes=[
+ 'Buka dengan pertanyaan utama: bagaimana memastikan aplikasi mobile tetap cepat, responsif, dan tidak menghabiskan sumber daya secara berlebihan? Perkenalkan PresidentKu sebagai aplikasi yang akan diukur dan dioptimalkan.',
+ 'Tekankan bahwa performa bukan hanya kecepatan membuka halaman. Bahas respons terhadap interaksi, kelancaran animasi (FPS), startup time, CPU, dan RAM. Hubungkan indikator tersebut dengan gejala yang dapat dirasakan pengguna.',
+ 'Tekankan prinsip measure before optimizing. Jelaskan kegunaan React Native DevTools, React Profiler, Android Studio Profiler, Xcode Instruments, dan Expo Development Tools. Mahasiswa perlu mencatat baseline sebelum mengubah kode.',
+ 'Ajak mahasiswa mencari sumber masalah, bukan langsung menambahkan memoization. Gunakan alur PresidentKu: dashboard dibuka, banyak komponen render, proses berat, respons melambat, lalu user mengalami lag.',
+ 'Jelaskan bahwa perubahan state dapat memicu re-render. Perkenalkan React.memo, useMemo, useCallback, dan component separation sebagai teknik yang dipilih berdasarkan hasil profiling, bukan dipasang pada semua komponen.',
+ 'Jelaskan memory allocation, penggunaan RAM, pelepasan memori, dan garbage collection. Tekankan bahwa memory management adalah pengelolaan penggunaan memori selama aplikasi berjalan.',
+ 'Gunakan contoh resource yang tertinggal: object masih direferensikan, subscription tidak dihentikan, event listener tidak dibersihkan, dan timer tetap berjalan. Hubungkan dampaknya dengan RAM meningkat, aplikasi melambat, tekanan memori, hingga crash.',
+ 'Tunjukkan bahwa resource yang dibuat perlu dibersihkan ketika sudah tidak diperlukan. Bahas event listener, subscription, timer, network request, dan cleanup pada useEffect ketika komponen unmount.',
+ 'Jelaskan strategi gambar dan data: resize dan compression, efficient list rendering, pagination, lazy loading, dan optimasi FlatList. Bandingkan contoh gambar 1920×1080 (1.8 MB) dengan 720×405 (230 KB).',
+ 'Jelaskan tiga deliverable Sprint 11: monitor performa, optimalkan rendering, dan cegah memory leak. Demo harus membandingkan hasil sebelum dan sesudah optimasi, bukan hanya menunjukkan kode.'
+];
+const slides=[
+{cover:true,label:'WEEK 13 · SPRINT 11',title:'FROM SLOW APP TO OPTIMIZED APP',subtitle:'PERFORMANCE OPTIMIZATION & MEMORY MANAGEMENT',body:()=>`
+ 
+ 
+ FROM SLOW APP TO OPTIMIZED APP 
+ Membangun aplikasi mobile yang responsif, lancar, dan efisien menggunakan sumber daya perangkat. 
+ Pertanyaan utama: bagaimana memastikan aplikasi tetap cepat , responsif , dan tidak menghabiskan resource secara berlebihan? 
+ 
+ 
+ 
+ ♛ &nbsp; PRESIDENTKU · PERFORMANCE LIVE PROFILE 
+ FRAME RATE 58 FPS CPU USAGE 28% MEMORY 1.2 GB 
+ 
+ 
+ 01 · MEASURE Ukur performa 02 · DIAGNOSE Temukan bottleneck 03 · OPTIMIZE Perbaiki aplikasi 04 · VERIFY Uji kembali 
+ 
+ 
+ SPRINT 11 · PERFORMANCE MONITORING & MEMORY MANAGEMENT REACT NATIVE · PRESIDENTKU `},
+{label:'KONSEP · APPLICATION PERFORMANCE',title:'Performa aplikasi bukan sekadar cepat dibuka.',subtitle:'Performa adalah seberapa baik aplikasi berjalan dari sisi kecepatan, kelancaran interaksi, dan efisiensi sumber daya.',body:()=>`
+ 
+ 
+ Apa yang dirasakan pengguna? 
+ Aplikasi yang baik merespons input tanpa jeda, menampilkan animasi dengan lancar, dan tetap hemat resource. 
+ ! Gejala aplikasi bermasalah Halaman lama dibuka, animasi patah-patah, tombol terlambat merespons, atau penggunaan RAM terlalu besar. 
+ ✓ Inti pengukuran Performa dinilai dari responsiveness, frame rate, startup time, CPU, dan RAM — bukan dari satu indikator saja. 
+ Indikator terpilih · FPS Frame Rate Mengukur kelancaran tampilan dan animasi dalam frame per second. Frame rate yang rendah dapat membuat transisi terasa patah-patah. Fokus observasi: apakah scrolling dan animasi PresidentKu terasa mulus? 
+ 
+ 
+ Pilih indikator performa 
+ 
+ ◴ Frame Rate Kelancaran tampilan (FPS) 
+ ◷ Startup Time Waktu aplikasi mulai berjalan 
+ ↯ Responsiveness Respons terhadap interaksi 
+ ▦ CPU Usage Beban pemrosesan perangkat 
+ ▤ RAM Usage Memori yang dipakai aplikasi 
+ 
+ Aplikasi bisa terasa cepat saat startup, tetapi tetap buruk jika interaksi lambat atau penggunaan memori terus meningkat. 
+ 
+ `},
+{label:'MONITORING · MEASURE BEFORE OPTIMIZING',title:'Ukur kondisi awal sebelum mengubah kode.',subtitle:'Profiling membantu menemukan bagian yang benar-benar bermasalah dan membuktikan apakah optimasi memberi dampak.',body:()=>`
+ 
+ 
+ Baseline PresidentKu · contoh hasil monitoring 
+ 
+ ♛ PresidentKu — Dashboard BASELINE 
+ 
+ FPS 58 frame/sec 
+ CPU 32% utilization 
+ RAM 1.4 GB memory 
+ 
+ 
+ 
+ 1 Run app Jalankan PresidentKu di perangkat. 
+ 2 Open dashboard Buka halaman yang ingin diuji. 
+ 3 Monitor Amati FPS, CPU, dan RAM. 
+ 4 Record Catat baseline pengukuran. 
+ 
+ Baseline = data pembanding sebelum optimasi. Uji pada alur penggunaan dan perangkat yang sama. 
+ 
+ 
+ Tools untuk profiling 
+ 
+ RN React Native DevTools Inspeksi aplikasi dan debugging. 
+ ◎ React Profiler Analisis rendering komponen. 
+ A Android Studio Profiler Monitoring CPU, memory, dan aktivitas Android. 
+ X Xcode Instruments Analisis performa dan resource iOS. 
+ E Expo Development Tools Debugging dan monitoring aplikasi Expo. 
+ 
+ Tool terpilih React Native DevTools Gunakan untuk menginspeksi aplikasi dan membantu proses debugging sebelum menentukan bagian yang perlu dioptimalkan. 
+ 
+ `},
+{label:'DIAGNOSIS · PERFORMANCE BOTTLENECK',title:'Temukan sumber bottleneck, bukan menebak.',subtitle:'Performance bottleneck adalah kondisi yang membatasi kinerja aplikasi dan membuat aplikasi berjalan lebih lambat.',body:()=>`
+ 
+ 
+ Penyebab umum 
+ 
+ ▱ Excessive rendering Komponen terlalu sering re-render. 
+ ▦ Heavy computation Proses perhitungan terlalu berat. 
+ ▤ Large data processing Memproses data dalam jumlah besar. 
+ ⇅ Network-dependent UI Tampilan terlalu bergantung pada jaringan. 
+ ⌘ Inefficient structure Struktur komponen tidak efisien. 
+ 
+ Bottleneck terpilih · excessive rendering Render lebih sering dari yang dibutuhkan. Perubahan state atau props dapat memicu render ulang. Periksa komponen yang benar-benar berubah dan berapa banyak komponen lain yang ikut dirender. Tindakan: gunakan React Profiler untuk menemukan komponen yang sering re-render. 
+ 
+ 
+ Contoh alur masalah di PresidentKu 
+ 
+ 01 User opens dashboard Pengguna membuka halaman dashboard. 
+ ↓ 
+ 02 Multiple components render Banyak komponen melakukan rendering. 
+ ↓ 
+ 03 Heavy processing Perhitungan dan pemrosesan menjadi berat. 
+ ↓ 
+ 04 Slow response · UX lag UI terlambat merespons interaksi. 
+ 
+ ! Urutan kerja yang benar Measure → identify bottleneck → optimize → test again. Jangan mengoptimalkan semua bagian tanpa bukti. 
+ 
+ `},
+{label:'OPTIMIZATION · RENDERING',title:'Kurangi re-render yang tidak diperlukan.',subtitle:'Optimasi rendering menjaga UI tetap efisien tanpa mengubah fungsionalitas aplikasi.',body:()=>`
+ 
+ 
+ Alur rendering 
+ State change → Component re-render → Check dependencies 
+ ✓ Target optimasi Hindari pekerjaan berulang yang tidak mengubah hasil UI dan pertahankan perilaku aplikasi. 
+ Teknik terpilih · React.memo Mencegah re-render komponen saat props tidak berubah. React.memo melakukan memoization pada hasil render komponen fungsi. Komponen dapat melewati render ulang ketika props yang diterima tetap sama. Gunakan ketika profiling menunjukkan komponen sering re-render dengan props yang tidak berubah. 
+ 
+ 
+ Pilih teknik optimasi 
+ 
+ React.memo React.memo(Component) Mencegah re-render ketika props tidak berubah. 
+ useMemo useMemo(fn, deps) Menyimpan hasil komputasi agar tidak dihitung ulang. 
+ useCallback useCallback(fn, deps) Menjaga referensi fungsi tetap stabil antar-render. 
+ Component separation Small components Memisahkan komponen sesuai tanggung jawabnya. 
+ 
+ Gunakan memoization berdasarkan hasil profiling. Menerapkannya secara berlebihan juga menambah kompleksitas dan overhead. 
+ 
+ `},
+{label:'MEMORY · RESOURCE MANAGEMENT',title:'Memori perlu dialokasikan, digunakan, lalu dilepas.',subtitle:'Memory management mengelola penggunaan memori aplikasi selama berjalan agar resource perangkat tetap efisien.',body:()=>`
+ 
+ 
+ Siklus penggunaan memori 
+ 
+ ＋ Allocation Memesan memori saat dibutuhkan. 
+ ▣ In use Aplikasi menggunakan RAM. 
+ − Deallocation Melepas memori yang tidak digunakan. 
+ ↻ Garbage collection Membersihkan objek yang tidak lagi terjangkau. 
+ 
+ Tahap terpilih · allocation Memory allocation Memori disediakan untuk data dan objek yang dibutuhkan aplikasi. Penggunaan memori perlu dipantau selama aplikasi berjalan. Contoh: aplikasi memuat daftar pengumuman dan menyimpan data yang diperlukan untuk menampilkannya. 
+ 
+ 
+ Konsep utama 
+ 
+ 01 RAM & application memory Ruang memori perangkat yang digunakan oleh aplikasi. 
+ 02 Memory allocation Proses menyediakan memori untuk kebutuhan aplikasi. 
+ 03 Memory deallocation Proses melepaskan memori yang sudah tidak digunakan. 
+ 04 Resource utilization Efisiensi penggunaan CPU, RAM, dan sumber daya lain. 
+ 
+ ! Waspadai memori yang terus meningkat Objek atau resource yang tertahan dapat membuat penggunaan RAM bertambah dari waktu ke waktu. 
+ 
+ `},
+{label:'MEMORY · LEAK PREVENTION',title:'Memory leak terjadi saat resource tidak dilepas.',subtitle:'Memory leak adalah kondisi ketika memori tetap digunakan meskipun resource tersebut sudah tidak diperlukan.',body:()=>`
+ 
+ 
+ Penyebab utama 
+ 
+ ▱ Object references Objek masih direferensikan sehingga tidak dapat dibersihkan. 
+ ◉ Unreleased subscriptions Subscription tidak dihentikan ketika sudah tidak diperlukan. 
+ ⌁ Uncleaned event listeners Listener tetap aktif setelah komponen tidak digunakan. 
+ ◷ Unmanaged timers Timer tetap berjalan setelah layar ditinggalkan. 
+ 
+ Penyebab terpilih · object references Objek masih tertahan. Referensi yang masih aktif membuat objek tetap dianggap digunakan, sehingga memori tidak dapat dibebaskan oleh garbage collection. 
+ 
+ 
+ Alur dan dampak 
+ 
+ 01 Component mount Komponen dibuat dan memasang resource. 
+ ↓ 
+ 02 Create listener / timer Resource mulai digunakan. 
+ ↓ 
+ 03 Component unmount Komponen dilepas tetapi resource tertinggal. 
+ ↓ 
+ 04 Memory leak risk RAM naik, aplikasi melambat, bahkan dapat crash. 
+ 
+ Dampak yang harus dikenali RAM meningkat · UI melambat · risiko crash Perhatikan tren penggunaan memori, khususnya setelah navigasi berulang atau layar dibuka dan ditutup berkali-kali. 
+ 
+ `},
+{label:'IMPLEMENTASI · RESOURCE CLEANUP',title:'Bersihkan resource ketika tidak lagi digunakan.',subtitle:'Pasang resource ketika dibutuhkan dan lepaskan melalui cleanup agar listener, subscription, timer, dan request tidak tertinggal.',body:()=>`
+ 
+ 
+ Pola cleanup pada React Native 
+ useEffect (() =&gt; {
+ // Pasang listener 
+ const sub = AppState.addEventListener(
+ 'change' , handleAppStateChange
+ );
+
+ // Cleanup saat komponen dilepas 
+ return () =&gt; {
+ sub.remove();
+ };
+}, []); 
+ Salin contoh kode Event listener Timer Network request 
+ Cleanup terpilih · event listener Panggil remove() ketika listener tidak lagi dibutuhkan. Subscription yang dibuat melalui addEventListener perlu dilepas agar tidak terus menerima event setelah komponen tidak digunakan. 
+ 
+ 
+ Resource yang harus dikelola 
+ 
+ 01 Event listener Hapus listener ketika tidak diperlukan. 
+ 02 Subscription Berhenti dari stream atau observer. 
+ 03 Timer Hentikan setTimeout atau setInterval. 
+ 04 Network request Batalkan request yang tidak lagi dibutuhkan, bila memungkinkan. 
+ 
+ 
+ 1 Create resource Pasang listener, timer, atau request. 
+ 2 Use resource Resource bekerja saat dibutuhkan. 
+ 3 Unmount Komponen tidak lagi digunakan. 
+ 4 Cleanup Lepaskan semua resource. 
+ 
+ 
+ `},
+{label:'OPTIMIZATION · DATA & IMAGE',title:'Gunakan resource secara bijak saat memuat data.',subtitle:'Optimasi gambar dan daftar data mengurangi penggunaan CPU, RAM, dan bandwidth ketika aplikasi menampilkan banyak konten.',body:()=>`
+ 
+ 
+ Teknik optimasi 
+ 
+ 01 Image resizing & compression Sesuaikan dimensi gambar dengan kebutuhan UI dan perkecil ukuran file. 
+ 02 Efficient list rendering Render daftar secara efisien; optimalkan FlatList bila menampilkan banyak item. 
+ 03 Pagination Bagi dataset menjadi beberapa halaman dan ambil data yang diperlukan. 
+ 04 Lazy loading Muat data atau gambar saat dibutuhkan, bukan semuanya sekaligus. 
+ 
+ Alur di PresidentKu Large dataset → pagination → load required data → render visible items. Tampilkan item yang diperlukan terlebih dahulu. Hindari memuat dan merender seluruh dataset sekaligus. 
+ 
+ 
+ Contoh optimasi gambar 
+ 
+ Before 1.8 MB 1920 × 1080 
+ → 
+ After 230 KB 720 × 405 
+ 
+ Hasil optimasi Ukuran gambar lebih kecil, memori lebih efisien. Contoh pada materi: dimensi gambar disesuaikan dari 1920 × 1080 menjadi 720 × 405, dengan ukuran file dari 1.8 MB menjadi 230 KB. 
+ Tujuan optimasi bukan sekadar memperkecil file, tetapi menjaga kualitas visual yang tetap sesuai kebutuhan UI. 
+ 
+ `},
+{label:'SPRINT 11 · DEMO & COMPLETION',title:'Buktikan optimasi melalui pengukuran sebelum dan sesudah.',subtitle:'Sprint 11 selesai ketika PresidentKu lebih efisien, resource dibersihkan, dan hasilnya dapat ditunjukkan saat demo.',body:()=>`
+ 
+ 
+ Tiga deliverable Sprint 11 
+ 
+ TASK 01 Monitor performance Ukur FPS, CPU, RAM dan catat baseline. 
+ TASK 02 Optimize rendering Identifikasi komponen lambat dan kurangi re-render. 
+ TASK 03 Prevent memory leak Bersihkan resource dan verifikasi penggunaan memori. 
+ 
+ Task 01 · Monitor performance Miliki data baseline PresidentKu. Jalankan aplikasi, buka dashboard, ukur FPS, CPU, dan RAM, lalu catat kondisi awal sebelum optimasi. Output: data awal yang dapat dibandingkan dengan hasil setelah optimasi. 
+ 
+ Aplikasi PresidentKu dijalankan 
+ Performa awal diukur 
+ FPS, CPU, dan RAM ditampilkan 
+ Komponen re-render diidentifikasi 
+ Hasil optimasi rendering ditunjukkan 
+ Resource cleanup didemonstrasikan 
+ Hasil sebelum/sesudah dibandingkan 
+ 
+ Validasi demo Reset checklist 0 / 7 kriteria 
+ Centang kriteria yang sudah ditunjukkan saat demo. 
+ 
+ 
+ Contoh hasil pengujian pada materi 
+ 
+ Sebelum 38 FPS CPU 42% · RAM 1.8 GB 
+ → 
+ Sesudah 58 FPS CPU 28% · RAM 1.2 GB 
+ 
+ 
+ ✓ Rendering lebih efisien Komponen tidak melakukan render ulang yang tidak diperlukan. 
+ ✓ Resource dibersihkan Listener, subscription, timer, dan request ditangani. 
+ ✓ Performa aplikasi meningkat Perubahan dibuktikan dengan hasil monitoring. 
+ 
+ 🏁 Sprint 11 selesai Demo optimasi performa PresidentKu dan penyelesaian tiga deliverable. 
+ 
+ `}
+];
+const $=id=>document.getElementById(id);
+let current=0,showNotes=false,presenter=false;
+const nav=$('nav');
+nav.innerHTML=navTitles.map((t,i)=>` ${String(i+1).padStart(2,'0')} ${t} `).join('');
+$('dots').innerHTML=slides.map((_,i)=>` `).join('');
+function go(index){current=Math.max(0,Math.min(slides.length-1,index));render();}
+function render(){
+ const s=slides[current],el=$('slide');
+ el.dataset.slide=String(current+1);
+ el.className='slide'+(s.cover?' cover':'');
+ if(s.cover){el.innerHTML=` WEEK 13 · SPRINT 11 ${s.subtitle} ${s.body()}`;}
+ else{el.innerHTML=` SLIDE ${String(current+1).padStart(2,'0')} ${s.label} ${s.title} ${s.subtitle} ${s.body()}`;}
+ $('headLabel').textContent=`SLIDE ${String(current+1).padStart(2,'0')} / ${s.cover?'PEMBUKA':s.label}`;
+ $('progressBar').style.width=((current+1)/slides.length*100)+'%';$('progressText').textContent=`${current+1} / ${slides.length}`;
+ document.querySelectorAll('#nav button').forEach((b,i)=>b.classList.toggle('active',i===current));
+ document.querySelectorAll('#dots button').forEach((b,i)=>b.classList.toggle('active',i===current));
+ $('prevBtn').disabled=current===0;$('prevBtn').style.opacity=current===0?'.45':'1';$('nextBtn').disabled=current===slides.length-1;$('nextBtn').style.opacity=current===slides.length-1?'.45':'1';
+ $('notesText').textContent=notes[current];$('teacherNotes').classList.toggle('show',showNotes);
+ if(current===9)updateDemoCount();
+}
+function setInner(id,label,title,desc,example=''){$(id).innerHTML=` ${label} ${title} ${desc} ${example?` ${example} `:''}`;}
+function setMetric(key){
+ const d={fps:['FPS','Frame Rate','Mengukur kelancaran tampilan dan animasi dalam frame per second. Frame rate yang rendah dapat membuat transisi terasa patah-patah.','Fokus observasi: apakah scrolling dan animasi PresidentKu terasa mulus?'],startup:['Startup time','Startup Time','Mengukur waktu yang dibutuhkan aplikasi sejak dijalankan hingga siap digunakan.','Fokus observasi: berapa lama sampai pengguna dapat berinteraksi dengan dashboard?'],response:['Responsiveness','UI Responsiveness','Mengukur seberapa cepat aplikasi merespons tindakan pengguna seperti tap, scroll, dan navigasi.','Fokus observasi: apakah tombol dan perpindahan halaman merespons tanpa jeda?'],cpu:['CPU utilization','CPU Usage','Mengukur beban pemrosesan pada prosesor perangkat saat aplikasi berjalan.','Fokus observasi: apakah ada proses berat yang membuat CPU terus bekerja tinggi?'],ram:['Memory utilization','RAM Usage','Mengukur jumlah memori perangkat yang digunakan aplikasi.','Fokus observasi: apakah penggunaan memori naik terus setelah navigasi berulang?']};const x=d[key];document.querySelectorAll('[data-action="metric"]').forEach(b=>b.classList.toggle('active',b.dataset.metric===key));setInner('metricDetail',`Indikator terpilih · ${x[0]}`,x[1],x[2],x[3]);
+}
+function setTool(key){const d={devtools:['React Native DevTools','Gunakan untuk menginspeksi aplikasi dan membantu proses debugging sebelum menentukan bagian yang perlu dioptimalkan.'],profiler:['React Profiler','Analisis proses rendering komponen dan identifikasi komponen yang sering melakukan re-render.'],android:['Android Studio Profiler','Pantau CPU, memory, dan aktivitas perangkat Android ketika aplikasi dijalankan.'],xcode:['Xcode Instruments','Analisis performa dan penggunaan resource pada aplikasi iOS.'],expo:['Expo Development Tools','Mendukung proses debugging dan monitoring aplikasi yang dikembangkan dengan Expo.']};const x=d[key];document.querySelectorAll('[data-action="tool"]').forEach(b=>b.classList.toggle('active',b.dataset.tool===key));setInner('toolDetail','Tool terpilih',x[0],x[1]);}
+function setBottleneck(key){const d={render:['Excessive rendering','Render lebih sering dari yang dibutuhkan.','Perubahan state atau props dapat memicu render ulang. Periksa komponen yang benar-benar berubah dan berapa banyak komponen lain yang ikut dirender.','Tindakan: gunakan React Profiler untuk menemukan komponen yang sering re-render.'],compute:['Heavy computation','Perhitungan yang mahal menghambat UI.','Proses komputasi yang terlalu berat dapat menggunakan CPU dan membuat respons interaksi tertunda.','Tindakan: ukur bagian yang mahal, lalu optimalkan perhitungan yang terbukti menjadi bottleneck.'],data:['Large data processing','Dataset besar diproses sekaligus.','Memuat atau mengolah banyak data dalam satu waktu dapat menambah penggunaan CPU, RAM, dan waktu render.','Tindakan: gunakan pagination, lazy loading, dan render item yang terlihat.'],network:['Network-dependent UI','UI terlalu bergantung pada jaringan.','Pengguna menunggu respons jaringan sebelum melihat konten atau melakukan interaksi.','Tindakan: tampilkan loading state yang tepat dan muat data sesuai kebutuhan.'],structure:['Inefficient component structure','Tanggung jawab komponen tidak terpisah dengan baik.','Komponen yang terlalu besar atau saling terkait dapat menyebabkan pembaruan UI yang tidak efisien.','Tindakan: pisahkan komponen berdasarkan tanggung jawab dan kebutuhan render.']};const x=d[key];document.querySelectorAll('[data-action="bottleneck"]').forEach(b=>b.classList.toggle('active',b.dataset.bottleneck===key));setInner('bottleneckDetail',`Bottleneck terpilih · ${key}`,x[1],x[2],x[3]);}
+function setRenderTech(key){const d={memo:['React.memo','Mencegah re-render komponen saat props tidak berubah.','React.memo melakukan memoization pada hasil render komponen fungsi. Komponen dapat melewati render ulang ketika props yang diterima tetap sama.','Gunakan ketika profiling menunjukkan komponen sering re-render dengan props yang tidak berubah.'],usememo:['useMemo','Simpan hasil komputasi yang mahal.','useMemo menyimpan hasil pemanggilan fungsi dan menghitung ulang ketika dependency berubah.','Cocok untuk hasil kalkulasi yang mahal dan dapat digunakan kembali antar-render.'],callback:['useCallback','Jaga referensi fungsi tetap stabil.','useCallback menyimpan referensi fungsi selama dependency tidak berubah. Hal ini berguna ketika fungsi diteruskan sebagai props ke komponen yang dimemoisasi.','Pilih ketika perubahan referensi fungsi memicu render yang tidak perlu.'],separation:['Component separation','Pisahkan UI sesuai tanggung jawab komponen.','Komponen yang lebih kecil dan memiliki tanggung jawab jelas membantu mengisolasi pembaruan UI.','Hindari membuat satu komponen besar yang menangani banyak bagian UI sekaligus.']};const x=d[key];document.querySelectorAll('[data-action="render-tech"]').forEach(b=>b.classList.toggle('active',b.dataset.tech===key));setInner('renderDetail',`Teknik terpilih · ${x[0]}`,x[1],x[2],x[3]);}
+function setMemoryStep(key){const d={allocate:['Allocation','Memory allocation','Memori disediakan untuk data dan objek yang dibutuhkan aplikasi. Penggunaan memori perlu dipantau selama aplikasi berjalan.','Contoh: aplikasi memuat daftar pengumuman dan menyimpan data yang diperlukan untuk menampilkannya.'],use:['In use','Application uses RAM','Aplikasi menggunakan memori yang telah dialokasikan untuk menyimpan dan mengolah data selama fitur berjalan.','Contoh: daftar, gambar, dan state yang sedang dipakai oleh layar PresidentKu.'],release:['Deallocation','Memory deallocation','Memori yang tidak lagi dibutuhkan perlu dilepas agar tidak terus tertahan.','Contoh: data sementara atau resource yang tidak lagi diperlukan setelah layar ditinggalkan.'],gc:['Garbage collection','Garbage collection','Mekanisme otomatis mengidentifikasi dan membersihkan memori dari objek yang tidak lagi dapat dijangkau.','Catatan: objek yang masih memiliki referensi aktif tidak dapat dibersihkan oleh garbage collection.']};const x=d[key];document.querySelectorAll('[data-action="memory-step"]').forEach(b=>b.classList.toggle('active',b.dataset.step===key));setInner('memoryDetail',`Tahap terpilih · ${key}`,x[1],x[2],x[3]);}
+function setLeak(key){const d={objects:['Object references','Objek masih tertahan.','Referensi yang masih aktif membuat objek tetap dianggap digunakan, sehingga memori tidak dapat dibebaskan oleh garbage collection.'],subscriptions:['Unreleased subscriptions','Subscription tidak dihentikan.','Subscription yang tidak di-unsubscribe dapat terus menerima event atau mempertahankan referensi setelah komponen tidak digunakan.'],listeners:['Uncleaned event listeners','Listener masih aktif setelah komponen unmount.','Event listener yang tidak dilepas dapat memicu handler berulang dan mempertahankan resource yang sebenarnya tidak lagi dibutuhkan.'],timers:['Unmanaged timers','Timer tetap berjalan setelah layar ditinggalkan.','Interval atau timeout yang tidak dibersihkan dapat terus menjalankan pekerjaan dan mempertahankan referensi.']};const x=d[key];document.querySelectorAll('[data-action="leak"]').forEach(b=>b.classList.toggle('active',b.dataset.leak===key));setInner('leakDetail',`Penyebab terpilih · ${x[0]}`,x[1],x[2]);}
+function setCleanup(key){const d={listener:['Event listener','Panggil remove() ketika listener tidak lagi dibutuhkan.','Subscription yang dibuat melalui addEventListener perlu dilepas agar tidak terus menerima event setelah komponen tidak digunakan.'],timer:['Timer','Hentikan timer saat komponen tidak lagi membutuhkan proses tersebut.','Gunakan clearTimeout atau clearInterval untuk menghentikan timer yang telah dibuat.'],request:['Network request','Batalkan request yang sudah tidak relevan bila memungkinkan.','Gunakan mekanisme pembatalan request yang sesuai dengan API yang digunakan agar proses lama tidak terus berjalan setelah layar ditinggalkan.']};const x=d[key];document.querySelectorAll('[data-action="cleanup"]').forEach(b=>b.classList.toggle('active',b.dataset.cleanup===key));setInner('cleanupDetail',`Cleanup terpilih · ${x[0]}`,x[1],x[2]);}
+function setTask(key){const d={monitor:['Task 01 · Monitor performance','Miliki data baseline PresidentKu.','Jalankan aplikasi, buka dashboard, ukur FPS, CPU, dan RAM, lalu catat kondisi awal sebelum optimasi.','Output: data awal yang dapat dibandingkan dengan hasil setelah optimasi.'],render:['Task 02 · Optimize application rendering','Tingkatkan efisiensi rendering tanpa mengubah fungsionalitas.','Identifikasi komponen lambat, analisis re-render, terapkan teknik yang sesuai seperti React.memo, useMemo, atau useCallback, lalu uji ulang.','Output: hasil profiling dan perbandingan performa sebelum dan sesudah optimasi.'],memory:['Task 03 · Prevent memory leak','Pastikan resource dilepas saat tidak lagi dibutuhkan.','Identifikasi listener dan subscription yang aktif, hapus timer yang tidak digunakan, lakukan cleanup pada useEffect, lalu uji memori setelah navigasi berulang.','Output: penggunaan resource lebih terkendali dan risiko memory leak berkurang.']};const x=d[key];document.querySelectorAll('[data-action="task"]').forEach(b=>b.classList.toggle('active',b.dataset.task===key));setInner('taskDetail',x[0],x[1],x[2],x[3]);}
+function updateDemoCount(){const n=document.querySelectorAll('.demo-check:checked').length;if($('demoCount'))$('demoCount').textContent=`${n} / 7 kriteria`;}
+function toast(msg){const el=document.createElement('div');el.textContent=msg;el.style.cssText='position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#172b58;color:white;padding:10px 15px;border-radius:10px;font-size:11px;z-index:20;box-shadow:0 8px 24px #0004';document.body.appendChild(el);setTimeout(()=>el.remove(),1800);}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.go!==undefined){go(+b.dataset.go);return;}
+ const a=b.dataset.action;if(!a)return;
+ if(a==='metric')setMetric(b.dataset.metric);
+ if(a==='tool')setTool(b.dataset.tool);
+ if(a==='bottleneck')setBottleneck(b.dataset.bottleneck);
+ if(a==='render-tech')setRenderTech(b.dataset.tech);
+ if(a==='memory-step')setMemoryStep(b.dataset.step);
+ if(a==='leak')setLeak(b.dataset.leak);
+ if(a==='cleanup')setCleanup(b.dataset.cleanup);
+ if(a==='task')setTask(b.dataset.task);
+ if(a==='copy-code'){
+ const code="useEffect(() => { const sub = AppState.addEventListener( 'change', handleAppStateChange ); return () => { sub.remove(); }; }, []);";
+ if(navigator.clipboard?.writeText)navigator.clipboard.writeText(code).then(()=>toast('Kode berhasil disalin.')).catch(()=>toast('Clipboard tidak tersedia.'));else toast('Clipboard tidak tersedia pada browser ini.');
+ }
+ if(a==='validate-demo'){const n=document.querySelectorAll('.demo-check:checked').length;$('demoFeedback').className='feedback '+(n===7?'good':'warn');$('demoFeedback').textContent=n===7?'Lengkap: seluruh kriteria demo telah ditunjukkan.':'Belum lengkap: '+(7-n)+' kriteria masih perlu diperlihatkan.';}
+ if(a==='reset-demo'){document.querySelectorAll('.demo-check').forEach(x=>x.checked=false);updateDemoCount();$('demoFeedback').className='feedback';$('demoFeedback').textContent='Checklist direset. Centang kriteria yang sudah ditunjukkan saat demo.';}
+});
+document.addEventListener('change',e=>{if(e.target.classList.contains('demo-check'))updateDemoCount();});
+$('notesBtn').addEventListener('click',()=>{showNotes=!showNotes;$('teacherNotes').classList.toggle('show',showNotes);$('notesBtn').classList.toggle('active',showNotes);});
+$('presentBtn').addEventListener('click',()=>{presenter=!presenter;document.body.classList.toggle('presenter',presenter);$('presentBtn').classList.toggle('active',presenter);});
+$('fullBtn').addEventListener('click',()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.();});
+$('prevBtn').addEventListener('click',()=>go(current-1));$('nextBtn').addEventListener('click',()=>go(current+1));
+document.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;if(e.key==='ArrowRight')go(current+1);if(e.key==='ArrowLeft')go(current-1);if(e.key==='Home')go(0);if(e.key==='End')go(slides.length-1);if(e.key.toLowerCase()==='f'){if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.();}});
+render();

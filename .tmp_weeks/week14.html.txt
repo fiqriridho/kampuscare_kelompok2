@@ -1,0 +1,274 @@
+const pages = [
+{eyebrow:'SPRINT 12 · PRODUCTION READINESS',title:'FROM OPTIMIZED APP TO PRODUCTION-READY APP',subtitle:'Menyelesaikan PresidentKu agar stabil, konsisten, aman, tervalidasi, dan siap didistribusikan.',cover:true,body:`
+ 
+ 
+ WEEK 14 · SPRINT 12 
+ FROM OPTIMIZED APP
+TO PRODUCTION-READY 
+ Tahap akhir pengembangan PresidentKu: bukan lagi mengoptimalkan performa dari awal, tetapi memastikan seluruh bagian aplikasi siap digunakan di lingkungan nyata. 
+ Pertanyaan utama: bagaimana memastikan aplikasi yang sudah berfungsi dapat memberikan pengalaman pengguna yang stabil, aman, konsisten, dan siap dirilis? 
+ 
+ 
+ 
+ ♛   PRESIDENTKU · RELEASE CHECK SPRINT 12 
+ QUALITY QA SECURITY SAFE BUILD READY 
+ 
+ 01 · POLISH Rapikan UI 02 · VALIDATE Uji aplikasi 03 · BUILD Package app 04 · DEMO Release candidate 
+ 
+ 
+ SPRINT 12 · FINALIZATION & RELEASE PREPARATION REACT NATIVE · EXPO · PRESIDENTKU `},
+{eyebrow:'PRODUCTION READINESS · DEFINITION',title:'Aplikasi siap rilis harus memenuhi lebih dari sekadar fitur berjalan.',subtitle:'Production readiness adalah kondisi ketika aplikasi telah melewati pemeriksaan kualitas, stabilitas, kompatibilitas, keamanan, dan kesiapan distribusi.',body:`
+ 
+ 
+ Enam aspek kesiapan 
+ 
+ 01 Functional completeness Alur dan fitur utama berjalan sesuai kebutuhan. 
+ 02 User experience UI konsisten, responsif, dan memiliki feedback jelas. 
+ 03 Application stability Error ditangani dan tidak ada bug kritis yang diketahui. 
+ 04 Device compatibility Alur utama diuji pada perangkat dan platform target. 
+ 05 Security & configuration Konfigurasi produksi aman dan tidak membocorkan informasi sensitif. 
+ 06 Release artifact Production build dapat dipasang dan dijalankan. 
+ 
+ 
+ 
+ Perbedaan tahap pengembangan 
+ 
+ FUNCTIONAL APP Berfungsi Fitur inti telah dibuat. Fokus pada penyelesaian fungsi. Masih dapat memiliki konfigurasi debug. Belum tentu siap untuk pengguna nyata. 
+ PRODUCTION-READY Siap dirilis Fitur dan alur tervalidasi. UI konsisten dan responsif. Konfigurasi dan akses ditinjau. Build dapat dipasang dan diuji. 
+ 
+ → Target Sprint 12 Mengubah hasil Sprint 11 yang sudah dioptimalkan menjadi kandidat rilis yang siap diuji pada perangkat nyata. 
+ 
+ `},
+{eyebrow:'RESPONSIVE UI · FINAL POLISH',title:'Pastikan tampilan konsisten pada berbagai ukuran layar.',subtitle:'Responsive UI menyesuaikan tata letak dan konten dengan dimensi perangkat, orientasi, safe area, dan platform.',body:`
+ 
+ 
+ Prinsip adaptive UI 
+ 
+ 01 Responsive layout Gunakan layout fleksibel agar konten tetap proporsional. 
+ 02 Screen dimensions Perhatikan width dan height, bukan hanya satu ukuran perangkat. 
+ 03 Safe area Hindari notch, status bar, dan navigation area. 
+ 04 Orientation & platform Validasi portrait/landscape serta perbedaan Android dan iOS. 
+ 
+ Uji minimal pada smartphone kecil, smartphone besar, dan tablet. Jangan hanya mengandalkan emulator dengan satu resolusi. 
+ 
+ 
+ Preview adaptasi PresidentKu 
+ Smartphone Tablet 
+ 
+ 
+ ♛ PRESIDENTKU 
+ 
+ 
+ SMARTPHONE · PORTRAIT Konten ditata vertikal. Periksa ukuran teks, ruang sentuh, safe area, dan navigasi pada layar sempit. 
+ 
+ UI consistency Typography, spacing, warna, ikon, dan tombol tetap seragam. 
+ UI states Loading, empty, success, dan error memiliki feedback yang jelas. 
+ 
+ 
+ 
+ 
+ `},
+{eyebrow:'ERROR HANDLING · APPLICATION STABILITY',title:'Aplikasi harus memberikan respons yang tepat saat terjadi kondisi tidak terduga.',subtitle:'Error handling bukan menyembunyikan error, melainkan mengelola kegagalan, memberi informasi yang aman, dan menyediakan jalur pemulihan.',body:`
+ 
+ 
+ Pilih skenario untuk melihat penanganannya 
+ 
+ ⌁ Network timeout Koneksi terlalu lama atau terputus. 
+ ⇧ API failure Server mengembalikan kegagalan request. 
+ ⚠ Invalid response Data tidak sesuai format yang diharapkan. 
+ ◇ Unexpected state Aplikasi menerima kondisi di luar alur normal. 
+ 
+ NETWORK TIMEOUT Koneksi tidak tersedia atau terlalu lama. Tampilkan pesan yang mudah dipahami, pertahankan konteks pengguna, dan sediakan tindakan mencoba kembali setelah koneksi pulih. Pesan UI: “Koneksi bermasalah. Periksa jaringan lalu coba lagi.” 
+ 
+ 
+ Alur penanganan error 
+ 
+ 01 Detect Kenali error dari proses, API, atau validasi data. 
+ 02 Classify Tentukan jenis masalah dan apakah aman untuk diulang. 
+ 03 Inform user Tampilkan pesan yang jelas tanpa detail internal sensitif. 
+ 04 Recover Retry, fallback, atau arahkan pengguna ke tindakan yang sesuai. 
+ 
+ ✓ Prinsip utama Setiap error state harus memberi tahu pengguna apa yang terjadi dan apa langkah berikutnya. 
+ 
+ `},
+{eyebrow:'PRODUCTION CONFIGURATION · ENVIRONMENT',title:'Pisahkan konfigurasi development dan production.',subtitle:'Aplikasi harus menggunakan endpoint, mode debug, logging, dan konfigurasi yang sesuai dengan lingkungan tempat aplikasi dijalankan.',body:`
+ 
+ 
+ Bandingkan lingkungan aplikasi 
+ Development Production 
+ 
+ DEVELOPMENT Development API Debugging aktif. Testing dan diagnostic logs. Endpoint development/staging. Data dan akses pengujian. 
+ PRODUCTION Production API Debug mode nonaktif. Logging terkontrol. Endpoint production HTTPS. Konfigurasi release. 
+ 
+ DEVELOPMENT CONFIGURATION Memudahkan proses pengembangan dan pengujian. Gunakan endpoint pengembangan, debugging, dan log diagnostik tanpa mencampurkannya dengan konfigurasi rilis. 
+ 
+ 
+ Contoh konfigurasi yang dipisahkan 
+ // Development environment 
+ EXPO_PUBLIC_API_URL = https://dev-api.example.com 
+ APP_ENV = development 
+ DEBUG_MODE = true 
+ 
+ 01 Environment variables Nilai konfigurasi dibedakan sesuai environment. 
+ 02 API base URL Pastikan build produksi mengarah ke endpoint produksi. 
+ 03 Application configuration Atur nama, identifier, build profile, dan mode aplikasi. 
+ 
+ Contoh URL di atas bersifat ilustratif. Ganti dengan endpoint milik proyek dan jangan menaruh secret di variabel EXPO_PUBLIC_*. 
+ 
+ `},
+{eyebrow:'SECURITY · RELEASE AUDIT',title:'Pastikan build produksi aman dan tidak mengekspos informasi sensitif.',subtitle:'Sebelum build, tinjau secret, permission, debug mode, endpoint, dan isi logging yang dibawa ke aplikasi.',body:`
+ 
+ 
+ Checklist keamanan rilis 
+ 
+ Tidak ada API secret atau private key di source code. 
+ Debug mode dinonaktifkan pada production. 
+ Permission hanya diberikan sesuai kebutuhan fitur. 
+ Log tidak menampilkan token atau data sensitif. 
+ API production menggunakan HTTPS. 
+ Konfigurasi dan akses diperiksa sebelum build. 
+ 
+ Security review progress 0 / 6 
+ 
+ 
+ Contoh risiko sebelum release 
+ 
+ ! Secret di source code Credential yang tertanam di bundle aplikasi dapat diekstrak. Simpan secret server-side. 
+ ! Debug information exposed Stack trace atau detail internal tidak boleh ditampilkan kepada pengguna. 
+ ! Excessive permissions Permission harus relevan dengan fitur dan diminta pada konteks yang tepat. 
+ ✓ Controlled logging Log produksi hanya memuat informasi yang dibutuhkan untuk diagnosis aman. 
+ 
+ ! Ingat Variabel environment yang dibundel ke aplikasi mobile bukan tempat penyimpanan secret. Nilai tersebut dapat diperiksa dari client bundle. 
+ 
+ `},
+{eyebrow:'EXPO EAS · PRODUCTION BUILD',title:'Ubah project React Native menjadi package aplikasi.',subtitle:'EAS Build membantu menghasilkan binary aplikasi untuk platform target. Build harus dibuat dengan konfigurasi production dan diuji sebelum distribusi.',body:`
+ 
+ 
+ Alur production build 
+ 
+ 01 Finalize source Pastikan source code dan dependency siap. 
+ 02 Production config Periksa environment dan app identity. 
+ 03 EAS Build Jalankan proses build cloud. 
+ 04 Install & test Uji binary pada perangkat fisik. 
+ 
+ ANDROID · PRODUCTION BUILD Hasil build berupa APK atau AAB. Gunakan APK untuk instalasi dan pengujian langsung. AAB merupakan format distribusi Android yang umum digunakan untuk Google Play. 
+ Android iOS 
+ 
+ 
+ Contoh command EAS Build 
+ # Build Android production
+npx eas-cli build \\
+ --platform android \\
+ --profile production 
+ Output Android APK Android Package Praktis untuk instalasi langsung dan pengujian internal. AAB Android App Bundle Package untuk alur distribusi Google Play. 
+ Build berhasil belum otomatis berarti aplikasi siap dirilis. Install hasil build, jalankan alur utama, dan catat hasil pengujian. 
+ 
+ `},
+{eyebrow:'APP IDENTITY · VERSIONING',title:'Siapkan identitas aplikasi dan metadata release.',subtitle:'Application ID, versi, build number, icon, dan splash screen harus konsisten agar aplikasi dikenali dengan benar saat dipasang dan diperbarui.',body:`
+ 
+ 
+ Komponen identitas aplikasi 
+ 
+ 01 Application ID / Bundle Identifier Identitas unik aplikasi pada Android dan iOS. 
+ 02 App version Versi yang ditampilkan kepada pengguna, misalnya 1.0.0. 
+ 03 Build number Nomor internal build untuk membedakan setiap binary. 
+ 04 App icon & splash screen Identitas visual aplikasi dan tampilan saat proses awal dibuka. 
+ 
+ Contoh identifier hanya untuk ilustrasi. Gunakan identifier final yang unik dan pertahankan konsistensinya saat update. 
+ 
+ 
+ Preview metadata release · dapat diedit 
+ 
+ Application ID 
+ App version 
+ Build number 
+ App name 
+ 
+ ♛ PresidentKu com.example.presidentku
+Version 1.0.0 · Build 1 
+ ✓ Release identity Periksa nama, identifier, versi, build number, ikon, dan splash screen sebelum membuat binary final. 
+ 
+ `},
+{eyebrow:'FINAL APPLICATION VALIDATION · QA',title:'Validasi seluruh alur pada build yang akan didistribusikan.',subtitle:'Final validation memastikan fitur, konektivitas, permission, tampilan, dan stabilitas telah diuji pada environment serta perangkat target.',body:`
+ 
+ 
+ Final QA checklist 
+ 
+ Seluruh fitur utama dapat dijalankan. 
+ Navigasi antarhalaman berjalan benar. 
+ API dan konektivitas diuji. 
+ Permission perangkat berfungsi sesuai kebutuhan. 
+ Notifikasi diuji. 
+ Lokasi, kamera, dan sensor diuji bila digunakan. 
+ Kompatibilitas Android/iOS dan ukuran layar diuji. 
+ Tidak ada error kritis pada alur utama. 
+ 
+ Validation progress 0 / 8 Reset checklist Centang setelah pengujian benar-benar dilakukan. 
+ 
+ 
+ Skenario pengujian yang harus didemonstrasikan 
+ 
+ 01 Functional test Jalankan alur utama dari awal sampai akhir. 
+ 02 Integration test Pastikan API, notifikasi, dan layanan eksternal berjalan. 
+ 03 Permission & device test Verifikasi akses fitur perangkat pada perangkat nyata. 
+ 04 Release build test Uji binary production, bukan hanya Expo Go atau development mode. 
+ 
+ VALIDATION RULE Catat hasil, bukti, dan bug yang ditemukan. Checklist bukan pengganti pengujian. Setiap status selesai harus didukung bukti bahwa skenario telah dijalankan pada build kandidat rilis. 
+ 
+ `},
+{eyebrow:'SPRINT 12 · FINAL DEMO & COMPLETION',title:'Tunjukkan PresidentKu sebagai release candidate.',subtitle:'Sprint 12 selesai ketika aplikasi tervalidasi, konfigurasi produksi aman, dan production build dapat dipasang serta dijalankan.',body:`
+ 
+ 
+ Agenda final demo 
+ 
+ 01 Run production app Jalankan PresidentKu dari hasil production build. 
+ 02 Show navigation & UI Tunjukkan tampilan konsisten dan adaptif. 
+ 03 Demonstrate error handling Tunjukkan satu skenario error dan recovery. 
+ 04 Show validation result Tampilkan bukti pengujian fitur dan perangkat. 
+ 05 Show release configuration Jelaskan environment, permission, dan security review. 
+ 06 Present build artifact Tunjukkan APK/AAB atau IPA dan jalankan hasil build. 
+ 
+ 
+ 
+ Definition of Done · Sprint 12 
+ 
+ UI final konsisten dan responsif. 
+ Error handling diuji. 
+ Production config dan security ditinjau. 
+ Application ID dan versioning benar. 
+ Final validation selesai. 
+ Production build berhasil dibuat. 
+ Build diinstal dan dijalankan. 
+ Demo dan bukti pengujian tersedia. 
+ 
+ Sprint 12 completion 0 / 8 Reset checklist Tandai setelah deliverable dibuktikan. 
+ 🚀 Output akhir: Release Candidate PresidentKu siap memasuki tahap distribusi setelah seluruh kriteria Sprint 12 terpenuhi. 
+ 
+ `}
+];
+function render(){
+ const p=pages[current];
+ $('w14Slide').className='w14-slide'+(p.cover?' w14-cover':'');$('w14Slide').dataset.slide=String(current+1);
+ $('w14Slide').innerHTML=` ${String(current+1).padStart(2,'0')} ${p.eyebrow} ${p.title} ${p.subtitle} ${p.body}`;
+ $('w14Progress').style.width=((current+1)/pages.length*100)+'%';$('w14Page').textContent=`${String(current+1).padStart(2,'0')} / ${pages.length}`;
+ $('w14Prev').disabled=current===0;$('w14Next').disabled=current===pages.length-1;
+}
+function go(n){current=Math.max(0,Math.min(pages.length-1,n));render();window.scrollTo({top:0,behavior:'instant'});}
+function updateChecks(cls,countId,barId,feedbackId,doneText){const n=document.querySelectorAll('.'+cls+':checked').length;const total=document.querySelectorAll('.'+cls).length;$(countId).textContent=`${n} / ${total}`;$(barId).style.width=(n/total*100)+'%';if(feedbackId)$(feedbackId).textContent=n===total?doneText:`${total-n} kriteria masih perlu diperiksa.`;}
+function setActive(selector,attr,value){document.querySelectorAll(selector).forEach(x=>x.classList.toggle('active',x.dataset[attr]===value));}
+function action(button){const a=button.dataset.action;
+ if(a==='device'){const tablet=button.dataset.device==='tablet';setActive('[data-action="device"]','device',button.dataset.device);$('w14Device').classList.toggle('tablet',tablet);$('w14DeviceDetail').innerHTML=tablet?' TABLET · WIDE LAYOUT Konten memanfaatkan ruang horizontal. Periksa batas lebar konten, pembagian kolom, jarak antarelemen, dan posisi navigasi agar tampilan tidak sekadar membesar. ':' SMARTPHONE · PORTRAIT Konten ditata vertikal. Periksa ukuran teks, ruang sentuh, keterbacaan, safe area, dan navigasi pada layar sempit. ';}
+ if(a==='error'){const data={network:['NETWORK TIMEOUT','Koneksi tidak tersedia atau terlalu lama.','Tampilkan pesan yang mudah dipahami, pertahankan konteks pengguna, dan sediakan tindakan mencoba kembali setelah koneksi pulih.','Pesan UI: “Koneksi bermasalah. Periksa jaringan lalu coba lagi.”'],api:['API FAILURE','Server gagal memproses request.','Tampilkan status yang sesuai, catat diagnostic log secara aman, dan sediakan retry hanya jika operasi dapat diulang dengan aman.','Pesan UI: “Layanan sedang bermasalah. Silakan coba kembali.”'],invalid:['INVALID RESPONSE','Data yang diterima tidak sesuai format yang diharapkan.','Validasi data sebelum digunakan, tangani field yang tidak tersedia, dan tampilkan fallback agar layar tidak crash.','Pesan UI: “Data belum dapat ditampilkan. Coba muat ulang.”'],state:['UNEXPECTED STATE','Aplikasi berada di luar alur yang diperkirakan.','Tangani kondisi secara defensif, kembalikan UI ke state yang valid, dan simpan detail diagnosis tanpa mengeksposnya ke pengguna.','Pesan UI: “Terjadi kendala. Silakan kembali atau coba lagi.”']};const d=data[button.dataset.error];setActive('[data-action="error"]','error',button.dataset.error);$('w14ErrorDetail').innerHTML=` ${d[0]} ${d[1]} ${d[2]} ${d[3]} `;}
+ if(a==='env'){const prod=button.dataset.env==='prod';setActive('[data-action="env"]','env',button.dataset.env);$('w14DevCard').classList.toggle('active',!prod);$('w14ProdCard').classList.toggle('active',prod);$('w14EnvDetail').innerHTML=prod?' PRODUCTION CONFIGURATION Konfigurasi sesuai untuk pengguna nyata. Gunakan endpoint produksi, nonaktifkan debug mode, batasi log, dan pastikan seluruh nilai konfigurasi sudah ditinjau sebelum build. ':' DEVELOPMENT CONFIGURATION Memudahkan proses pengembangan dan pengujian. Gunakan endpoint pengembangan, debugging, dan log diagnostik tanpa mencampurkannya dengan konfigurasi rilis. ';$('w14EnvCode').innerHTML=prod?' // Production environment \n EXPO_PUBLIC_API_URL = https://api.example.com \n APP_ENV = production \n DEBUG_MODE = false ':' // Development environment \n EXPO_PUBLIC_API_URL = https://dev-api.example.com \n APP_ENV = development \n DEBUG_MODE = true ';}
+ if(a==='build'){const ios=button.dataset.build==='ios';setActive('[data-action="build"]','build',button.dataset.build);$('w14BuildDetail').innerHTML=ios?' IOS · PRODUCTION BUILD Hasil build berupa IPA. IPA digunakan untuk distribusi dan instalasi iOS sesuai jalur provisioning serta signing yang dikonfigurasi pada akun Apple Developer. ':' ANDROID · PRODUCTION BUILD Hasil build berupa APK atau AAB. Gunakan APK untuk instalasi dan pengujian langsung. AAB merupakan format distribusi Android yang umum digunakan untuk Google Play. ';$('w14BuildCode').textContent=ios?'# Build iOS production\nnpx eas-cli build \\\n --platform ios \\\n --profile production':'# Build Android production\nnpx eas-cli build \\\n --platform android \\\n --profile production';}
+ if(a==='qa-reset'){document.querySelectorAll('.w14-qa-check').forEach(x=>x.checked=false);updateChecks('w14-qa-check','w14QaCount','w14QaBar','w14QaFeedback','Seluruh skenario QA ditandai selesai.');}
+ if(a==='done-reset'){document.querySelectorAll('.w14-done-check').forEach(x=>x.checked=false);updateChecks('w14-done-check','w14DoneCount','w14DoneBar','w14DoneFeedback','Seluruh deliverable Sprint 12 telah dipenuhi.');}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.action){action(b);return;}});
+document.addEventListener('change',e=>{if(e.target.classList.contains('w14-security-check'))updateChecks('w14-security-check','w14SecurityCount','w14SecurityBar',null,'');if(e.target.classList.contains('w14-qa-check'))updateChecks('w14-qa-check','w14QaCount','w14QaBar','w14QaFeedback','Seluruh skenario QA telah ditandai selesai.');if(e.target.classList.contains('w14-done-check'))updateChecks('w14-done-check','w14DoneCount','w14DoneBar','w14DoneFeedback','Seluruh deliverable Sprint 12 telah ditandai selesai.');});
+['w14AppName','w14AppId','w14Version','w14BuildNumber'].forEach(id=>$(id)?.addEventListener('input',()=>{$('w14PreviewName').textContent=$('w14AppName').value||'App Name';$('w14PreviewMeta').innerHTML=`${escapeHTML($('w14AppId').value)}
+Version ${escapeHTML($('w14Version').value)} · Build ${escapeHTML($('w14BuildNumber').value)}`;}));
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&',' ':'>','"':'"',"'":'''}[c]));}
+$('w14Prev').addEventListener('click',()=>go(current-1));$('w14Next').addEventListener('click',()=>go(current+1));
+document.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();go(current+1);}if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(current-1);}if(e.key==='Home')go(0);if(e.key==='End')go(pages.length-1);if(e.key.toLowerCase()==='f'){if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.();}});
+render();

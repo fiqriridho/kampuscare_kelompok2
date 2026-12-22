@@ -6,6 +6,7 @@ import { API_ENDPOINTS } from '../constants/api';
 import apiClient, { ApiError } from '../services/apiClient';
 import { saveAuthToken, getAuthToken, removeAuthToken } from '../services/tokenStorage';
 import authHandler from '../services/authHandler';
+import { unregisterPushToken } from '../services/notificationService';
 import logger from '../utils/logger';
 
 export const showAlert = (title, message) => {
@@ -339,7 +340,10 @@ export const useAuth = () => {
   // ----------------------------------------------------
   const handleLogout = async () => {
     const performLogoutAction = async () => {
-      // 1. Cabut token di backend (blacklist). Kegagalan tidak menghalangi logout lokal.
+      // 1. Hapus push token selagi JWT masih aktif (kegagalan tidak menghalangi logout)
+      await unregisterPushToken();
+
+      // 2. Cabut token di backend (blacklist). Kegagalan tidak menghalangi logout lokal.
       try {
         await apiClient.post(API_ENDPOINTS.LOGOUT, null, { emit401: false });
       } catch (error) {
