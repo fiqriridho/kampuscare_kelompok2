@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { getApiBaseUrl, resolveAssetUrl } from '../constants/api';
 import { useAppState } from '../context/AppStateContext';
-import { MapView as ProfileMapView, Marker as ProfileMarker } from '../utils/nativeMaps';
+import OsmMap from '../components/OsmMap';
 
 const ProfileHistoryItem = React.memo(function ProfileHistoryItem({ item, baseUrl }) {
   const { colors } = useAppState();
@@ -101,22 +101,8 @@ const ProfileHistoryItem = React.memo(function ProfileHistoryItem({ item, baseUr
               {item.location_address || item.address}
             </Text>
           ) : null}
-          {ProfileMapView ? (
-            <ProfileMapView
-              style={styles.historyMap}
-              scrollEnabled={false}
-              zoomEnabled={false}
-              pitchEnabled={false}
-              rotateEnabled={false}
-              initialRegion={{
-                latitude: lat,
-                longitude: lng,
-                latitudeDelta: 0.004,
-                longitudeDelta: 0.004,
-              }}
-            >
-              <ProfileMarker coordinate={{ latitude: lat, longitude: lng }} />
-            </ProfileMapView>
+          {Platform.OS !== 'web' ? (
+            <OsmMap style={styles.historyMap} latitude={lat} longitude={lng} interactive={false} />
           ) : null}
         </View>
       ) : null}

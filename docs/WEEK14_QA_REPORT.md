@@ -27,14 +27,13 @@
 | `npm run lint` + `npx tsc --noEmit` (frontend) | ✅ Pass | ESLint (`eslint-config-expo`) 0 error; peringatan `react-hooks/set-state-in-effect` & `preserve-manual-memoization` dibiarkan sebagai warning (pola fetch-on-mount lama); `tsc` exit 0 |
 | Bundle Android release bersih dari info debug | ✅ Pass | `expo export --platform android` → tidak ada `admin123`, `password123`, `App Lifecycle Monitor`, `krs.umm.ac.id` |
 | Push notification remote | ⚠️ Dinonaktifkan | Backend belum punya `/api/push/token`, `projectId`/FCM belum ada. Hanya notifikasi lokal (`prepareLocalNotifications`) yang aktif |
-| Peta Android (Google Maps) | ⚠️ Bergantung key | Tanpa `GOOGLE_MAPS_API_KEY` saat build, peta tidak dirender (koordinat & alamat tetap tampil); `app.config.js` menyetel `extra.googleMapsEnabled` |
+| Peta Android (OpenStreetMap) | ⚠️ Perlu uji HP | Leaflet di WebView (`src/components/OsmMap.js`), tanpa API key; butuh internet untuk tile |
 
 ---
 
 ## 2. Item Menunggu Konfigurasi Manual / Keputusan Tim
 
 - [ ] **`extra.eas.projectId`** di `frontend/app.json` (otomatis terisi saat `npx eas-cli init` / link project).
-- [ ] **`GOOGLE_MAPS_API_KEY`** (secret EAS: `npx eas-cli env:create --name GOOGLE_MAPS_API_KEY --visibility sensitive`) untuk environment `preview` & `production`; batasi key ke package `com.kampuscare.kelompok2` + SHA-1 keystore EAS.
 - [ ] **Variabel Geofence Produksi** (`EXPO_PUBLIC_CAMPUS_LATITUDE`, `EXPO_PUBLIC_CAMPUS_LONGITUDE`, `EXPO_PUBLIC_CAMPUS_RADIUS_METERS`) di environment EAS `preview` & `production`. Tanpa nilai ini badge geofence tidak tampil.
 - [ ] **Akun demo di database produksi**: ganti password `admin@kampuscare.ac.id` & `mahasiswa@kampuscare.ac.id` dan `avatar_url` `krs.umm.ac.id` sebelum APK dibagikan (seed `backend/db/schema_and_seed.sql` berpassword publik).
 - [ ] **Push remote** (opsional): implementasikan `POST/DELETE /api/push/token` + tabel token + FCM bila dibutuhkan.

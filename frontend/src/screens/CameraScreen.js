@@ -19,7 +19,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import logger from '../utils/logger';
 import { useAppState } from '../context/AppStateContext';
-import { MapView, Marker, Circle } from '../utils/nativeMaps';
+import OsmMap from '../components/OsmMap';
 
 const campusLatitude = process.env.EXPO_PUBLIC_CAMPUS_LATITUDE?.trim();
 const campusLongitude = process.env.EXPO_PUBLIC_CAMPUS_LONGITUDE?.trim();
@@ -830,39 +830,24 @@ export default function CameraScreen({
               <Text style={[styles.centerMapText, { color: colors.textPrimary }]}>Pusatkan</Text>
             </TouchableOpacity>
           </View>
-        ) : selectedLocation && Platform.OS !== 'web' && MapView ? (
+        ) : selectedLocation && Platform.OS !== 'web' ? (
           <View style={styles.mapContainer}>
-            <MapView
+            <OsmMap
               ref={mapRef}
               style={styles.map}
-              initialRegion={{
-                ...selectedLocation,
-                latitudeDelta: 0.004,
-                longitudeDelta: 0.004,
-              }}
-              onPress={(event) => {
-                const coordinate = event.nativeEvent.coordinate;
-                applyLocation({ coords: coordinate });
-              }}
-            >
-              <Marker
-                coordinate={selectedLocation}
-                draggable
-                onDragEnd={(event) => applyLocation({ coords: event.nativeEvent.coordinate })}
-              />
-              {hasCampusGeofence() && (
-                <Circle
-                  center={{
-                    latitude: CAMPUS_GEOFENCE.latitude,
-                    longitude: CAMPUS_GEOFENCE.longitude,
-                  }}
-                  radius={CAMPUS_GEOFENCE.radiusMeters}
-                  strokeWidth={2}
-                  strokeColor="#4F46E5"
-                  fillColor="rgba(79, 70, 229, 0.12)"
-                />
-              )}
-            </MapView>
+              latitude={selectedLocation.latitude}
+              longitude={selectedLocation.longitude}
+              onSelect={(coordinate) => applyLocation({ coords: coordinate })}
+              circle={
+                hasCampusGeofence()
+                  ? {
+                      latitude: CAMPUS_GEOFENCE.latitude,
+                      longitude: CAMPUS_GEOFENCE.longitude,
+                      radius: CAMPUS_GEOFENCE.radiusMeters,
+                    }
+                  : null
+              }
+            />
             <TouchableOpacity
               style={styles.centerMapButton}
               onPress={() => {

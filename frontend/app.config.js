@@ -5,13 +5,5 @@ module.exports = ({ config }) => {
     throw new Error('EXPO_PUBLIC_API_URL wajib HTTPS untuk build preview/production');
   }
 
-  const mapsKey = process.env.GOOGLE_MAPS_API_KEY?.trim();
-
-  return {
-    ...config,
-    plugins: mapsKey
-      ? [...config.plugins, ['react-native-maps', { androidGoogleMapsApiKey: mapsKey }]]
-      : config.plugins,
-    extra: { ...config.extra, googleMapsEnabled: Boolean(mapsKey) },
-  };
+  return config;
 };
