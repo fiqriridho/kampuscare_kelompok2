@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { Image } from "expo-image";
+import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { Ionicons } from "@expo/vector-icons";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -55,6 +56,7 @@ export default function DetailLaporanScreen() {
   const reportId = typeof id === "string" ? id : undefined;
   const [details, setDetails] = useState<ReportDetails | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSharing, setIsSharing] = useState(false);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [statusNote, setStatusNote] = useState("");
   const [statusFeedback, setStatusFeedback] = useState<{
@@ -223,28 +225,46 @@ export default function DetailLaporanScreen() {
               </View>
               <Text style={[typography.caption, { color: colors.textMuted }]}>{formatDateTime(report.created_at)}</Text>
               <TouchableOpacity
-                onPress={() => {
-                  const fileUri = details.photoUrls[0] ?? report.document_url;
+                disabled={isSharing}
+                onPress={async () => {
+                  const fileUri = details.photoUrls[0] ?? details.documentUrl;
                   if (!fileUri) {
                     Alert.alert("Tidak ada lampiran", "Laporan ini tidak memiliki foto atau dokumen untuk dibagikan.");
                     return;
                   }
-                  void Sharing.isAvailableAsync().then((available) => {
+                  setIsSharing(true);
+                  try {
+                    const available = await Sharing.isAvailableAsync();
                     if (!available) {
                       Alert.alert("Tidak didukung", "Fitur berbagi tidak tersedia di perangkat ini.");
                       return;
                     }
-                    return Sharing.shareAsync(fileUri, {
+                    let shareUri = fileUri;
+                    if (/^https?:\/\//i.test(fileUri)) {
+                      const safeCode = (report.ticket_code ?? "laporan").replace(/[^a-zA-Z0-9_-]/g, "_");
+                      const ext = details.photoUrls[0] ? "jpg" : "pdf";
+                      const target = new File(Paths.cache, `share_${safeCode}.${ext}`);
+                      if (target.exists) {
+                        target.delete();
+                      }
+                      const downloaded = await File.downloadFileAsync(fileUri, target);
+                      shareUri = downloaded.uri;
+                    }
+                    await Sharing.shareAsync(shareUri, {
                       dialogTitle: `Bagikan Laporan ${report.ticket_code ?? ""}`,
                     });
-                  });
+                  } catch {
+                    Alert.alert("Gagal membagikan", "Lampiran belum dapat diunduh untuk dibagikan. Silakan coba lagi.");
+                  } finally {
+                    setIsSharing(false);
+                  }
                 }}
                 accessibilityRole="button"
                 accessibilityLabel="Bagikan laporan"
-                style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, borderRadius: spacing.radiusControl, backgroundColor: colors.primary50 }}
+                style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, borderRadius: spacing.radiusControl, backgroundColor: colors.primary50, opacity: isSharing ? 0.6 : 1 }}
               >
                 <Ionicons name="share-social-outline" size={18} color={colors.primary800} />
-                <Text style={[typography.label, { color: colors.primary800 }]}>Bagikan Laporan</Text>
+                <Text style={[typography.label, { color: colors.primary800 }]}>{isSharing ? "Menyiapkan..." : "Bagikan Laporan"}</Text>
               </TouchableOpacity>
             </Card>
 
