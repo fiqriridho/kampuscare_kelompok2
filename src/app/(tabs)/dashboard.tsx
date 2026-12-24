@@ -25,8 +25,8 @@ import { useAuth } from "../../context/AuthContext";
 import { useReportDraft } from "../../context/ReportDraftContext";
 import { DAMAGE_TYPES, type DamageType } from "../../data/damageTypes";
 import { rooms } from "../../data/rooms";
-import { localReportService } from "../../services/localReportService";
 import type { FacilityReportRow } from "../../services/reportService";
+import { getReportErrorMessage, reportService } from "../../services/reportService";
 import { colors } from "../../theme/colors";
 import { spacing } from "../../theme/spacing";
 import { typography } from "../../theme/typography";
@@ -56,7 +56,7 @@ const formatDate = (value: string) => {
 export default function Dashboard() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { email, userId } = useAuth();
+  const { email, userId, role } = useAuth();
   const { updateDraft } = useReportDraft();
   const [search, setSearch] = useState("");
   const [showAllCategories, setShowAllCategories] = useState(false);
@@ -76,19 +76,22 @@ export default function Dashboard() {
     }
 
     try {
-      const { reports: data } = await localReportService.getUserReportHistory(userId);
+      const data =
+        role === "admin"
+          ? await reportService.getAllReports()
+          : await reportService.getUserReports(userId);
       if (!active || active()) {
         setReports(data);
         setReportsError("");
       }
     } catch (error) {
       if (!active || active()) {
-        setReportsError(error instanceof Error ? error.message : "Riwayat lokal gagal dimuat.");
+        setReportsError(getReportErrorMessage(error));
       }
     } finally {
       if (!active || active()) setReportsLoading(false);
     }
-  }, [userId]);
+  }, [role, userId]);
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -229,23 +232,39 @@ export default function Dashboard() {
           <View style={dashboardStyles.reportBanner}>
             <View style={dashboardStyles.reportBannerCopy}>
               <Text style={dashboardStyles.reportBannerTitle}>
-                Ada yang rusak? Laporkan sekarang.
+                {role === "admin"
+                  ? "Mode Admin: Kelola Laporan Masuk"
+                  : "Ada yang rusak? Laporkan sekarang."}
               </Text>
               <Text style={dashboardStyles.reportBannerDescription}>
-                Foto, isi detail, lalu simpan laporan.
+                {role === "admin"
+                  ? `${activeReportCount} laporan aktif menunggu ditinjau atau diproses.`
+                  : "Foto, isi detail, lalu simpan laporan."}
               </Text>
               <TouchableOpacity
                 style={dashboardStyles.reportBannerButton}
-                onPress={() => openReportForm()}
+                onPress={() =>
+                  role === "admin"
+                    ? router.push("/riwayat-pelaporan")
+                    : openReportForm()
+                }
                 accessibilityRole="button"
-                accessibilityLabel="Lapor sekarang"
+                accessibilityLabel={
+                  role === "admin" ? "Kelola laporan masuk" : "Lapor sekarang"
+                }
               >
-                <Text style={dashboardStyles.reportBannerButtonText}>Lapor Sekarang</Text>
+                <Text style={dashboardStyles.reportBannerButtonText}>
+                  {role === "admin" ? "Proses Laporan" : "Lapor Sekarang"}
+                </Text>
                 <Ionicons name="arrow-forward" size={18} color={colors.surface} />
               </TouchableOpacity>
             </View>
             <View style={dashboardStyles.reportBannerIcon}>
-              <Ionicons name="construct-outline" size={40} color={colors.primary800} />
+              <Ionicons
+                name={role === "admin" ? "shield-checkmark-outline" : "construct-outline"}
+                size={40}
+                color={colors.primary800}
+              />
             </View>
           </View>
         </View>

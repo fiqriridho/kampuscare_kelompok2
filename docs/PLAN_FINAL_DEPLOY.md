@@ -64,5 +64,5 @@ Branch target: `praktikum`
 ---
 
 ## Fase 6 — Commit Bersih & Dokumentasi
-- [ ] Rapikan `README.md` (prasyarat, env var, cara run migrasi SQL, cara build APK, daftar fitur).
-- [ ] Commit bertahap per fase ke branch `praktikum` (tanpa `.env` atau folder sampah), lalu `git push origin praktikum`.
+- [x] Rapikan `README.md` (prasyarat, env var, cara run migrasi SQL, cara build APK, daftar fitur).
+- [ ] Commit final & `git push origin praktikum`.

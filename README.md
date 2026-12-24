@@ -1,58 +1,72 @@
-# Welcome to your Expo app
+# KampusCare
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplikasi pelaporan kerusakan fasilitas kampus berbasis **Expo Router (React Native)** dan **Supabase**.
 
-## Get started
+## Fitur Utama
+- **Autentikasi & Role (`mahasiswa` / `admin`)** via Supabase Auth (`raw_app_meta_data.role`). Akun baru otomatis berstatus `mahasiswa`.
+- **Laporan Fasilitas (Supabase Database & Storage):** kirim laporan dengan 3 foto bukti + dokumen opsional, pantau di **Lacak Pelaporan**, lihat riwayat & linimasa status di **Detail Laporan**.
+- **Alur Admin:** akun `admin` dapat melihat seluruh laporan masuk (`Kelola Laporan Masuk`) dan memperbarui status (`diterima`, `diproses`, `selesai`, `ditolak`) beserta catatan.
+- **Notifikasi Lokal, Terjadwal & Remote Push (`expo-notifications`):**
+  - Notifikasi lokal **Laporan Terkirim** saat laporan berhasil dikirim (`src/app/laporan-kerusakan.tsx`).
+  - Notifikasi status aktif (ID tetap anti-duplikat) di `src/app/lacak-pelaporan.tsx`.
+  - Pengingat harian `08:00` (`DAILY`), uji lokal 5 detik (`TIME_INTERVAL`), pendaftaran Expo Push Token (disalin dengan `expo-clipboard` / `Share`), dan uji remote push (`exp.host`) di `/push`.
+  - Remote push otomatis: **Laporan Baru Masuk** ke semua token `admin` dan **Status Laporan Diperbarui** ke pelapor (`src/services/pushNotificationService.ts`).
+  - Listener 3 state (foreground, background tap, cold-start) & routing payload di `src/app/_layout.tsx`.
 
-1. Install dependencies
+## Prasyarat & Setup
 
+1. **Install dependency**
    ```bash
    npm install
    ```
 
-2. Start the app
-
-   ```bash
-   npx expo start
+2. **Environment variable (`.env`)**
+   ```env
+   EXPO_PUBLIC_SUPABASE_URL=https://<PROJECT_REF>.supabase.co
+   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<PUBLISHABLE_KEY>
    ```
 
-In the output, you'll find options to open the app in a
+3. **Migrasi Database Supabase**
+   Jalankan file SQL di folder `supabase/migrations/` (urutan sesuai timestamp) melalui Supabase SQL Editor:
+   - `20261206000000_facility_report_attachments.sql`
+   - `20261206050000_report_status_tracking.sql`
+   - `20261224000000_push_tokens.sql`
+   - `20261224010000_push_tokens_role_and_rpc.sql`
+   - `20261224020000_admin_reports_rls.sql`
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+   *(Jika tabel `public.facility_reports` belum ada sama sekali di project Supabase baru, jalankan script bootstrap terlebih dahulu.)*
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+4. **Menjadikan akun sebagai Admin**
+   ```sql
+   update auth.users
+   set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role": "admin"}'::jsonb
+   where email = '<email-admin>';
+   ```
+   Logout lalu login ulang di aplikasi agar JWT `app_metadata.role` ikut ter-refresh.
 
-## Report storage
+## Menjalankan & Verifikasi
 
-New reports and their attachments are stored only on the current device. Android
-and iOS keep copies in the app's document directory; web stores them in IndexedDB.
-The Profile tab shows the local history for the signed-in account. Reports are
-not uploaded to Supabase and are not shared across devices; reinstalling or
-clearing app/browser data removes the local history.
+```bash
+npx expo start
+npx tsc --noEmit
+npx eslint src/
+```
 
-Supabase Auth is still used for sign-in. The Dashboard's existing recent-report
-section may show older records from Supabase, but it does not receive new local
-reports.
+Untuk menguji pengiriman remote push dari terminal:
+```bash
+node scripts/send-test-push.mjs "ExponentPushToken[...]" "Judul" "Pesan" "/lacak-pelaporan"
+```
 
-### Other setup steps
+## Build APK Android (EAS Build)
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Konfigurasi build ada di `eas.json` (`development`, `preview` APK, `production` app-bundle) dan `app.json` (`android.package`, `googleServicesFile`, `extra.eas.projectId`, `POST_NOTIFICATIONS`).
 
-## Learn more
+```bash
+npx eas-cli login
+npx eas-cli credentials
+npx eas-cli env:create --name EXPO_PUBLIC_SUPABASE_URL --value "<URL_SUPABASE>" --environment preview
+npx eas-cli env:create --name EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY --value "<KEY_SUPABASE>" --environment preview
+npx eas-cli build --platform android --profile preview
+```
 
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+> Catatan: pada Android SDK Expo terbaru, **remote push / `getExpoPushTokenAsync`** wajib diuji menggunakan **development build** atau **APK preview**, bukan Expo Go.

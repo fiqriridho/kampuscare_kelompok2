@@ -247,40 +247,6 @@ export default function DetailLaporanScreen() {
               </TouchableOpacity>
             </Card>
 
-            {details.photoUrls.length ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
-                {details.photoUrls.map((uri, index) => (
-                  <Image
-                    key={`${report.id}-photo-${index}`}
-                    source={{ uri }}
-                    style={{ width: 260, height: 200, borderRadius: spacing.radiusPanel, backgroundColor: colors.border }}
-                    contentFit="cover"
-                    cachePolicy="memory-disk"
-                    accessibilityLabel={`Foto kerusakan ${index + 1}`}
-                  />
-                ))}
-              </ScrollView>
-            ) : null}
-
-            <Card style={{ gap: spacing.md }}>
-              <Text style={typography.heading}>Informasi kerusakan</Text>
-              <InfoRow label="Gedung" value={report.building ?? "Belum diisi"} />
-              <InfoRow label="Ruangan" value={report.room ?? "Belum diisi"} />
-              <InfoRow label="Jenis kerusakan" value={report.damage_type ?? "Belum tersedia"} />
-              <InfoRow label="Keparahan" value={report.severity ?? "Belum tersedia"} />
-              <View style={{ gap: spacing.xs }}>
-                <Text style={[typography.label, { color: colors.textMuted }]}>Deskripsi</Text>
-                <Text style={[typography.body, { color: colors.textStrong }]}>{report.description}</Text>
-              </View>
-              {report.document_name ? (
-                <TouchableOpacity onPress={() => void openDocument()} accessibilityRole="button" style={{ minHeight: 52, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, borderRadius: spacing.radiusControl, backgroundColor: colors.primary50 }}>
-                  <Ionicons name="document-text-outline" size={20} color={colors.primary800} />
-                  <Text style={[typography.label, { color: colors.primary800, flex: 1 }]} numberOfLines={1}>{report.document_name}</Text>
-                  <Ionicons name="open-outline" size={20} color={colors.primary800} />
-                </TouchableOpacity>
-              ) : null}
-            </Card>
-
             {role === "admin" ? (
               <Card style={{ gap: spacing.md }}>
                 <Text style={typography.heading}>Kelola Status (Admin)</Text>
@@ -350,6 +316,40 @@ export default function DetailLaporanScreen() {
                 </View>
               </Card>
             ) : null}
+
+            {details.photoUrls.length ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
+                {details.photoUrls.map((uri, index) => (
+                  <Image
+                    key={`${report.id}-photo-${index}`}
+                    source={{ uri }}
+                    style={{ width: 260, height: 200, borderRadius: spacing.radiusPanel, backgroundColor: colors.border }}
+                    contentFit="cover"
+                    cachePolicy="memory-disk"
+                    accessibilityLabel={`Foto kerusakan ${index + 1}`}
+                  />
+                ))}
+              </ScrollView>
+            ) : null}
+
+            <Card style={{ gap: spacing.md }}>
+              <Text style={typography.heading}>Informasi kerusakan</Text>
+              <InfoRow label="Gedung" value={report.building ?? "Belum diisi"} />
+              <InfoRow label="Ruangan" value={report.room ?? "Belum diisi"} />
+              <InfoRow label="Jenis kerusakan" value={report.damage_type ?? "Belum tersedia"} />
+              <InfoRow label="Keparahan" value={report.severity ?? "Belum tersedia"} />
+              <View style={{ gap: spacing.xs }}>
+                <Text style={[typography.label, { color: colors.textMuted }]}>Deskripsi</Text>
+                <Text style={[typography.body, { color: colors.textStrong }]}>{report.description}</Text>
+              </View>
+              {report.document_name ? (
+                <TouchableOpacity onPress={() => void openDocument()} accessibilityRole="button" style={{ minHeight: 52, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, borderRadius: spacing.radiusControl, backgroundColor: colors.primary50 }}>
+                  <Ionicons name="document-text-outline" size={20} color={colors.primary800} />
+                  <Text style={[typography.label, { color: colors.primary800, flex: 1 }]} numberOfLines={1}>{report.document_name}</Text>
+                  <Ionicons name="open-outline" size={20} color={colors.primary800} />
+                </TouchableOpacity>
+              ) : null}
+            </Card>
 
             <Card style={{ gap: spacing.base }}>
               <Text style={typography.heading}>Linimasa status</Text>

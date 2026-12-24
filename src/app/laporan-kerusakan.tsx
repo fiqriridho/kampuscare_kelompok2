@@ -62,7 +62,7 @@ const formatFileSize = (size: number) =>
 
 export default function LaporanKerusakanScreen() {
   const router = useRouter();
-  const { isAuthenticated, isReady, userId } = useAuth();
+  const { isAuthenticated, isReady, userId, role } = useAuth();
   const { draft, updateDraft, clearDraft } = useReportDraft();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPickingDocument, setIsPickingDocument] = useState(false);
@@ -280,6 +280,41 @@ export default function LaporanKerusakanScreen() {
 
   if (!isReady || !isAuthenticated) {
     return null;
+  }
+
+  if (role === "admin") {
+    return (
+      <SafeAreaView style={globalStyles.container}>
+        <StatusBar style="dark" />
+        <View style={[globalStyles.content, { flex: 1, justifyContent: "center" }]}>
+          <View style={[globalStyles.card, { alignItems: "center", gap: 12 }]}>
+            <Ionicons name="shield-checkmark-outline" size={44} color={colors.primary800} />
+            <Text style={[globalStyles.sectionTitle, { textAlign: "center" }]}>
+              Mode Admin
+            </Text>
+            <Text style={[globalStyles.sectionDescription, { textAlign: "center" }]}>
+              Akun admin digunakan untuk meninjau dan memproses laporan mahasiswa, bukan mengirim laporan baru.
+            </Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={() => router.replace("/riwayat-pelaporan")}
+              style={{
+                minHeight: 48,
+                paddingHorizontal: 20,
+                borderRadius: 12,
+                backgroundColor: colors.primary600,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Text style={{ color: colors.surface, fontWeight: "600" }}>
+                Buka Kelola Laporan Masuk
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
   }
 
   return (

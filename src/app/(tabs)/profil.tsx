@@ -19,7 +19,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../context/AuthContext";
 import { useReportDraft } from "../../context/ReportDraftContext";
 import type { FacilityReportRow } from "../../services/reportService";
-import { localReportService } from "../../services/localReportService";
+import { getReportErrorMessage, reportService } from "../../services/reportService";
 import { Button } from "../../components/ui/Button";
 import { Banner } from "../../components/ui/Banner";
 import { Card } from "../../components/ui/Card";
@@ -80,20 +80,23 @@ export default function ProfilScreen() {
       return;
     }
     try {
-      const localHistory = await localReportService.getUserReportHistory(userId);
+      const data =
+        role === "admin"
+          ? await reportService.getAllReports()
+          : await reportService.getUserReports(userId);
       if (!active || active()) {
-        setReports(localHistory.reports);
-        setLocalReportCount(localHistory.count);
+        setReports(data);
+        setLocalReportCount(0);
         setError("");
       }
     } catch (loadError) {
       if (!active || active()) {
-        setError(loadError instanceof Error ? loadError.message : "Riwayat lokal gagal dimuat.");
+        setError(getReportErrorMessage(loadError));
       }
     } finally {
       if (!active || active()) setIsLoading(false);
     }
-  }, [userId]);
+  }, [role, userId]);
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -211,19 +214,30 @@ export default function ProfilScreen() {
 
           {error ? <Banner variant="error" message={error} /> : null}
 
-          <Text style={profileStyles.sectionTitle}>Laporan</Text>
+          <Text style={profileStyles.sectionTitle}>
+            {role === "admin" ? "Administrasi" : "Laporan"}
+          </Text>
           <View style={profileStyles.menuGroup}>
             <MenuRow
-              icon="document-text-outline"
-              title="Riwayat Pelaporan"
-              subtitle="Lihat semua laporan yang pernah dikirim"
+              icon={role === "admin" ? "clipboard-outline" : "document-text-outline"}
+              title={role === "admin" ? "Kelola Laporan Masuk" : "Riwayat Pelaporan"}
+              subtitle={
+                role === "admin"
+                  ? "Tinjau dan proses semua laporan mahasiswa"
+                  : "Lihat semua laporan yang pernah dikirim"
+              }
+              badge={role === "admin" ? activeCount : undefined}
               onPress={() => router.push("/riwayat-pelaporan")}
             />
             <View style={profileStyles.menuDivider} />
             <MenuRow
               icon="navigate-outline"
-              title="Lacak Pelaporan"
-              subtitle="Pantau perkembangan laporan"
+              title={role === "admin" ? "Laporan Aktif" : "Lacak Pelaporan"}
+              subtitle={
+                role === "admin"
+                  ? "Pantau laporan yang belum selesai"
+                  : "Pantau perkembangan laporan"
+              }
               badge={activeCount}
               onPress={() => router.push("/lacak-pelaporan")}
             />

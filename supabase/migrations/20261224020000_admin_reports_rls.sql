@@ -5,12 +5,7 @@ create policy "facility reports select admin"
   for select
   to authenticated
   using (
-    exists (
-      select 1
-      from auth.users u
-      where u.id = auth.uid()
-        and coalesce(u.raw_app_meta_data ->> 'role', 'mahasiswa') = 'admin'
-    )
+    coalesce(auth.jwt() -> 'app_metadata' ->> 'role', 'mahasiswa') = 'admin'
   );
 
 drop policy if exists "facility reports update admin"
@@ -20,20 +15,10 @@ create policy "facility reports update admin"
   for update
   to authenticated
   using (
-    exists (
-      select 1
-      from auth.users u
-      where u.id = auth.uid()
-        and coalesce(u.raw_app_meta_data ->> 'role', 'mahasiswa') = 'admin'
-    )
+    coalesce(auth.jwt() -> 'app_metadata' ->> 'role', 'mahasiswa') = 'admin'
   )
   with check (
-    exists (
-      select 1
-      from auth.users u
-      where u.id = auth.uid()
-        and coalesce(u.raw_app_meta_data ->> 'role', 'mahasiswa') = 'admin'
-    )
+    coalesce(auth.jwt() -> 'app_metadata' ->> 'role', 'mahasiswa') = 'admin'
   );
 
 drop policy if exists "report status history select admin"
@@ -43,10 +28,16 @@ create policy "report status history select admin"
   for select
   to authenticated
   using (
-    exists (
-      select 1
-      from auth.users u
-      where u.id = auth.uid()
-        and coalesce(u.raw_app_meta_data ->> 'role', 'mahasiswa') = 'admin'
-    )
+    coalesce(auth.jwt() -> 'app_metadata' ->> 'role', 'mahasiswa') = 'admin'
+  );
+
+drop policy if exists "report attachments read admin"
+  on storage.objects;
+create policy "report attachments read admin"
+  on storage.objects
+  for select
+  to authenticated
+  using (
+    bucket_id = 'report-attachments'
+    and coalesce(auth.jwt() -> 'app_metadata' ->> 'role', 'mahasiswa') = 'admin'
   );
