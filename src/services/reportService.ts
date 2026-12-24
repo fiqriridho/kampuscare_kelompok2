@@ -1,6 +1,8 @@
 import { Platform } from "react-native";
 import { File as ExpoFile } from "expo-file-system";
 import { supabase } from "../lib/supabase";
+import type { ReportDocument } from "../context/ReportDraftContext";
+import type { Coordinates } from "../types/location";
 
 export const CLOUD_TABLE_NAME = "facility_reports";
 export const ATTACHMENTS_BUCKET = "report-attachments";
@@ -11,6 +13,11 @@ export type ReportStatus =
   | "diproses"
   | "selesai"
   | "ditolak";
+
+export const ACTIVE_STATUSES: ReportStatus[] = ["dikirim", "diterima", "diproses"];
+
+export const isActiveReport = (report: { status?: ReportStatus }) =>
+  ACTIVE_STATUSES.includes(report.status ?? "dikirim");
 
 export interface FacilityReportRow {
   id: string;
@@ -24,6 +31,8 @@ export interface FacilityReportRow {
   document_url: string | null;
   document_name: string | null;
   document_size: number | null;
+  latitude: number | null;
+  longitude: number | null;
   user_id: string | null;
   created_at: string;
   status?: ReportStatus;
@@ -47,17 +56,13 @@ export type CreateReportInput = {
   severity: string;
   description: string;
   photoUris: string[];
-  document: {
-    uri: string;
-    name: string;
-    mimeType: string;
-    size: number;
-  } | null;
+  document: ReportDocument | null;
+  coordinates: Coordinates | null;
   userId: string;
 };
 
 const REPORT_COLUMNS =
-  "id, location, description, building, room, damage_type, severity, photo_urls, document_url, document_name, document_size, user_id, created_at, status, ticket_code, status_note";
+  "id, location, description, building, room, damage_type, severity, photo_urls, document_url, document_name, document_size, latitude, longitude, user_id, created_at, status, ticket_code, status_note";
 
 const createUploadToken = () =>
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -161,6 +166,8 @@ export const reportService = {
           document_url: documentUrl,
           document_name: input.document?.name ?? null,
           document_size: input.document?.size ?? null,
+          latitude: input.coordinates?.latitude ?? null,
+          longitude: input.coordinates?.longitude ?? null,
           user_id: input.userId,
         })
         .select(REPORT_COLUMNS)
@@ -184,15 +191,9 @@ export const reportService = {
     }
   },
 
-  async getReports(): Promise<FacilityReportRow[]> {
-    const { data, error } = await supabase
-      .from(CLOUD_TABLE_NAME)
-      .select(REPORT_COLUMNS)
-      .order("created_at", { ascending: false })
-      .limit(10);
-
-    if (error) throw new Error(error.message);
-    return (data ?? []) as FacilityReportRow[];
+  /** Admin melihat semua laporan, mahasiswa hanya laporannya sendiri. */
+  getReportsFor(userId: string, isAdmin: boolean): Promise<FacilityReportRow[]> {
+    return isAdmin ? this.getAllReports() : this.getUserReports(userId);
   },
 
   async getAllReports(): Promise<FacilityReportRow[]> {
@@ -265,21 +266,6 @@ export const reportService = {
 
     if (error) throw new Error(error.message);
     return data as FacilityReportRow;
-  },
-
-  async findByTicketCode(
-    ticketCode: string,
-    userId: string
-  ): Promise<FacilityReportRow | null> {
-    const { data, error } = await supabase
-      .from(CLOUD_TABLE_NAME)
-      .select(REPORT_COLUMNS)
-      .eq("ticket_code", ticketCode.trim().toUpperCase())
-      .eq("user_id", userId)
-      .maybeSingle();
-
-    if (error) throw new Error(error.message);
-    return data as FacilityReportRow | null;
   },
 
   async createSignedUrl(path: string): Promise<string> {

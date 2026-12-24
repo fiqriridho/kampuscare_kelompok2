@@ -33,6 +33,9 @@ Aplikasi pelaporan kerusakan fasilitas kampus berbasis **Expo Router (React Nati
    - `20261224000000_push_tokens.sql`
    - `20261224010000_push_tokens_role_and_rpc.sql`
    - `20261224020000_admin_reports_rls.sql`
+   - `20261225000000_register_push_token.sql`
+   - `20261225010000_report_coordinates.sql`
+   - `20261225020000_tighten_report_insert_and_token_cleanup.sql`
 
    *(Jika tabel `public.facility_reports` belum ada sama sekali di project Supabase baru, jalankan script bootstrap terlebih dahulu.)*
 

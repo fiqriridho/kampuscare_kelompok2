@@ -1,11 +1,7 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import MapView, { Marker } from "react-native-maps";
-
-type Coordinates = {
-  latitude: number;
-  longitude: number;
-};
+import type { Coordinates } from "../../types/location";
 
 export function LocationMapPreview({
   coordinates,

@@ -148,6 +148,7 @@ export default function KameraScreen() {
       return;
     }
     updateDraft({ photoUris: [...draft.photoUris, capturedUri] });
+    setCapturedUri(null);
     if (params.source === "form") {
       returnToReportForm();
     } else {
@@ -208,16 +209,13 @@ export default function KameraScreen() {
             cameraStyles.fullscreenShutter,
             { bottom: insets.bottom + 28 },
           ],
-          (!cameraReady || !isFocused || isCapturing) &&
-            cameraStyles.disabledButton,
+          (!cameraReady || isCapturing) && cameraStyles.disabledButton,
         ]}
         onPress={() => void handleTakePicture()}
-        disabled={!cameraReady || !isFocused || isCapturing}
+        disabled={!cameraReady || isCapturing}
         accessibilityRole="button"
         accessibilityLabel="Ambil foto"
-        accessibilityState={{
-          disabled: !cameraReady || !isFocused || isCapturing,
-        }}
+        accessibilityState={{ disabled: !cameraReady || isCapturing }}
       >
         {isCapturing ? (
           <ActivityIndicator color={colors.surface} />
@@ -380,7 +378,7 @@ export default function KameraScreen() {
             <Image
               source={{ uri: capturedUri }}
               style={cameraStyles.preview}
-              resizeMode="contain"
+              contentFit="contain"
               accessibilityLabel="Pratinjau foto kerusakan"
             />
             <View
@@ -425,7 +423,6 @@ export default function KameraScreen() {
                   style={StyleSheet.absoluteFill}
                   facing={facing}
                   flash={flash}
-                  active={isFocused}
                   onCameraReady={() => {
                     setError("");
                     setCameraReady(true);
@@ -669,15 +666,6 @@ const cameraStyles = StyleSheet.create({
     minHeight: 280,
     borderRadius: 16,
     backgroundColor: colors.textStrong,
-  },
-  fullscreenPreview: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    minHeight: 0,
-    borderRadius: 0,
   },
   fullscreenPreviewActions: {
     position: "absolute",

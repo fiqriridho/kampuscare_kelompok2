@@ -14,6 +14,9 @@ const EXPO_PUSH_SEND_URL = "https://exp.host/--/api/v2/push/send";
 const EXPO_PUSH_TOKEN_REGEX = /^(ExponentPushToken|ExpoPushToken)\[[^\]]+\]$/;
 const CHUNK_SIZE = 100;
 
+// Token registered for the signed-in user on this device; removed on sign-out.
+let registeredPushToken: string | null = null;
+
 const STATUS_LABELS: Record<string, string> = {
   dikirim: "telah dikirim",
   diterima: "telah diterima",
@@ -170,20 +173,24 @@ export async function savePushTokenToSupabase(
       ? Platform.OS
       : "unknown";
 
-  const { error } = await supabase.from("push_tokens").upsert(
-    {
-      user_id: userId,
-      expo_push_token: expoPushToken,
-      platform,
-      device_name: Device.deviceName ?? Device.modelName ?? null,
-    },
-    { onConflict: "expo_push_token" }
-  );
+  const { error } = await supabase.rpc("register_push_token", {
+    p_token: expoPushToken,
+    p_platform: platform,
+    p_device_name: Device.deviceName ?? Device.modelName ?? null,
+  });
 
   if (error) {
     return { ok: false, error: error.message };
   }
+  registeredPushToken = expoPushToken;
   return { ok: true, error: null };
+}
+
+export async function unregisterCurrentPushToken(): Promise<void> {
+  const token = registeredPushToken;
+  if (!token) return;
+  const result = await removePushTokenFromSupabase(token);
+  if (result.ok) registeredPushToken = null;
 }
 
 export async function removePushTokenFromSupabase(

@@ -17,7 +17,6 @@ import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { File as ExpoFile } from "expo-file-system";
 import * as Location from "expo-location";
-// import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
@@ -69,12 +68,10 @@ export default function LaporanKerusakanScreen() {
   const [isPickingPhoto, setIsPickingPhoto] = useState(false);
   const [isGettingLocation, setIsGettingLocation] = useState(false);
   const [locationError, setLocationError] = useState("");
-  const [coordinates, setCoordinates] = useState<{
-    latitude: number;
-    longitude: number;
-  } | null>(null);
-  const [descriptionText, setDescriptionText] = useState(draft.description);
+  const { coordinates } = draft;
   const [errors, setErrors] = useState<FormErrors>({});
+  const isBusy =
+    isSubmitting || isPickingDocument || isPickingPhoto || isGettingLocation;
 
   useEffect(() => {
     if (isReady && !isAuthenticated) {
@@ -97,9 +94,11 @@ export default function LaporanKerusakanScreen() {
       }
 
       const position = await Location.getCurrentPositionAsync({});
-      setCoordinates({
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
+      updateDraft({
+        coordinates: {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        },
       });
     } catch (error) {
       setLocationError(
@@ -118,7 +117,6 @@ export default function LaporanKerusakanScreen() {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images"],
-        allowsEditing: false,
         quality: 0.85,
       });
       if (result.canceled) return;
@@ -218,22 +216,14 @@ export default function LaporanKerusakanScreen() {
     if (!draft.severity) {
       nextErrors.severity = "Pilih tingkat keparahan.";
     }
-    if (descriptionText.trim().length < 10) {
+    if (draft.description.trim().length < 10) {
       nextErrors.description = "Deskripsi minimal 10 karakter.";
     }
     if (draft.photoUris.length < 3) {
       nextErrors.photos = "Lampirkan tepat 3 foto bukti.";
-    } else if (draft.photoUris.length > 3) {
-      nextErrors.photos = "Maksimal 3 foto.";
     }
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
-    // setErrors(nextErrors);
-    // const isValid = Object.keys(nextErrors).length === 0;
-    // if (!isValid && Platform.OS !== "web") {
-    //   void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    // }
-    // return isValid;
   };
 
   const handleSubmit = async () => {
@@ -244,7 +234,6 @@ export default function LaporanKerusakanScreen() {
       return;
     }
 
-    updateDraft({ description: descriptionText });
     setIsSubmitting(true);
     try {
       const savedReport = await reportService.createReport({
@@ -252,9 +241,10 @@ export default function LaporanKerusakanScreen() {
         room: draft.room.trim(),
         damageType: draft.damageType,
         severity: draft.severity,
-        description: descriptionText.trim(),
+        description: draft.description.trim(),
         photoUris: draft.photoUris,
         document: draft.document,
+        coordinates,
         userId,
       });
 
@@ -263,7 +253,6 @@ export default function LaporanKerusakanScreen() {
       void notifyAdminsOfNewReport(savedReport);
 
       clearDraft();
-      setDescriptionText("");
       router.replace({
         pathname: "/riwayat-pelaporan",
         params: { afterSubmit: "1" },
@@ -421,7 +410,7 @@ export default function LaporanKerusakanScreen() {
                         {coordinates.longitude.toFixed(6)}
                       </Text>
                       <TouchableOpacity
-                        onPress={() => setCoordinates(null)}
+                        onPress={() => updateDraft({ coordinates: null })}
                         disabled={isSubmitting}
                         accessibilityRole="button"
                         accessibilityLabel="Hapus lokasi GPS"
@@ -488,12 +477,11 @@ export default function LaporanKerusakanScreen() {
                   placeholderTextColor={colors.textMuted}
                   multiline
                   numberOfLines={4}
-                  value={descriptionText}
-                  onChangeText={(text) => {
-                    setDescriptionText(text);
+                  value={draft.description}
+                  onChangeText={(description) => {
+                    updateDraft({ description });
                     setFieldError("description");
                   }}
-                  onBlur={() => updateDraft({ description: descriptionText })}
                   editable={!isSubmitting}
                   maxLength={2000}
                 />
@@ -549,14 +537,12 @@ export default function LaporanKerusakanScreen() {
                     <TouchableOpacity
                       style={[
                         formStyles.outlineButton,
-                        isPickingPhoto && formStyles.disabledButton,
+                        isBusy && formStyles.disabledButton,
                       ]}
                       onPress={() => void handlePickPhoto()}
-                      disabled={isPickingPhoto || isPickingDocument || isSubmitting}
+                      disabled={isBusy}
                       accessibilityRole="button"
-                      accessibilityState={{
-                        disabled: isPickingPhoto || isPickingDocument || isSubmitting,
-                      }}
+                      accessibilityState={{ disabled: isBusy }}
                     >
                       <Text style={formStyles.outlineButtonText}>
                         {isPickingPhoto ? "Memilih Foto..." : "Pilih Foto dari Galeri"}
@@ -565,8 +551,7 @@ export default function LaporanKerusakanScreen() {
                     <TouchableOpacity
                       style={[
                         formStyles.outlineButton,
-                        (isPickingPhoto || isPickingDocument || isSubmitting) &&
-                          formStyles.disabledButton,
+                        isBusy && formStyles.disabledButton,
                       ]}
                       onPress={() =>
                         router.push({
@@ -574,11 +559,9 @@ export default function LaporanKerusakanScreen() {
                           params: { source: "form" },
                         })
                       }
-                      disabled={isPickingPhoto || isPickingDocument || isSubmitting}
+                      disabled={isBusy}
                       accessibilityRole="button"
-                      accessibilityState={{
-                        disabled: isPickingPhoto || isPickingDocument || isSubmitting,
-                      }}
+                      accessibilityState={{ disabled: isBusy }}
                     >
                       <Text style={formStyles.outlineButtonText}>
                         Ambil Foto dengan Kamera
@@ -642,28 +625,13 @@ export default function LaporanKerusakanScreen() {
           <TouchableOpacity
             style={[
               globalStyles.submitButton,
-              (isSubmitting ||
-                isPickingDocument ||
-                isPickingPhoto ||
-                isGettingLocation) &&
-                formStyles.disabledButton,
+              isBusy && formStyles.disabledButton,
             ]}
             activeOpacity={0.85}
             onPress={() => void handleSubmit()}
-            disabled={
-              isSubmitting ||
-              isPickingDocument ||
-              isPickingPhoto ||
-              isGettingLocation
-            }
+            disabled={isBusy}
             accessibilityRole="button"
-            accessibilityState={{
-              disabled:
-                isSubmitting ||
-                isPickingDocument ||
-                isPickingPhoto ||
-                isGettingLocation,
-            }}
+            accessibilityState={{ disabled: isBusy }}
           >
             {isSubmitting ? (
               <View style={formStyles.submitting}>

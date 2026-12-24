@@ -6,6 +6,7 @@ import React, {
   useState,
 } from "react";
 import type { DamageType, Severity } from "../data/damageTypes";
+import type { Coordinates } from "../types/location";
 
 export type ReportDocument = {
   uri: string;
@@ -22,6 +23,7 @@ export type ReportDraft = {
   description: string;
   photoUris: string[];
   document: ReportDocument | null;
+  coordinates: Coordinates | null;
 };
 
 type ReportDraftContextValue = {
@@ -39,6 +41,7 @@ const createEmptyDraft = (): ReportDraft => ({
   description: "",
   photoUris: [],
   document: null,
+  coordinates: null,
 });
 
 const ReportDraftContext = createContext<ReportDraftContextValue | undefined>(

@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -12,6 +11,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { authService, formatAuthError } from "../services/authService";
 import { useAuth } from "../context/AuthContext";
 import { TextField } from "../components/ui/TextField";
@@ -76,10 +76,7 @@ export default function Login() {
       style={{
         minHeight: isWide ? 560 : Math.min(240, height * 0.3),
         width: isWide ? "44%" : "100%",
-        borderBottomLeftRadius: isWide ? 28 : 28,
-        borderBottomRightRadius: isWide ? 28 : 28,
-        borderTopLeftRadius: 28,
-        borderTopRightRadius: 28,
+        borderRadius: 28,
         padding: isWide ? spacing.xl : spacing.base,
         justifyContent: "space-between",
         backgroundColor: colors.background,

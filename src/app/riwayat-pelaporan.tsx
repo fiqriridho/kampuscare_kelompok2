@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
@@ -21,8 +21,9 @@ import { Skeleton } from "../components/ui/Skeleton";
 import { colors } from "../theme/colors";
 import { spacing } from "../theme/spacing";
 import { typography } from "../theme/typography";
-import type { FacilityReportRow, ReportStatus } from "../services/reportService";
+import type { FacilityReportRow } from "../services/reportService";
 import { getReportErrorMessage, reportService } from "../services/reportService";
+import { formatDate } from "../utils/formatDate";
 
 type Filter = "semua" | "dikirim" | "diproses" | "selesai";
 type ReportListItem = {
@@ -36,12 +37,6 @@ const filters: { value: Filter; label: string }[] = [
   { value: "diproses", label: "Diproses" },
   { value: "selesai", label: "Selesai" },
 ];
-
-const formatDate = (value: string) => new Date(value).toLocaleDateString("id-ID", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
 
 export default function RiwayatPelaporanScreen() {
   const router = useRouter();
@@ -65,10 +60,7 @@ export default function RiwayatPelaporanScreen() {
     }
 
     try {
-      const reports =
-        role === "admin"
-          ? await reportService.getAllReports()
-          : await reportService.getUserReports(userId);
+      const reports = await reportService.getReportsFor(userId, role === "admin");
       const nextItems = await Promise.all(
         reports.map(async (report) => {
           const firstPhoto = report.photo_urls[0];
@@ -125,7 +117,8 @@ export default function RiwayatPelaporanScreen() {
     return status === "selesai";
   }), [filter, items]);
 
-  if (!isReady || !isAuthenticated) return null;
+  if (!isReady) return null;
+  if (!isAuthenticated) return <Redirect href="/login" />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
@@ -195,12 +188,24 @@ export default function RiwayatPelaporanScreen() {
         ) : null}
         {isLoading ? <Skeleton /> : null}
         {!isLoading && (!error || items.length > 0) && visibleItems.length === 0 ? (
-          <EmptyState
-            title="Belum ada laporan"
-            description="Laporan yang Anda kirim akan tampil di sini."
-            actionLabel="Buat Laporan"
-            onAction={() => router.push("/laporan-kerusakan")}
-          />
+          items.length > 0 ? (
+            <EmptyState
+              title="Tidak ada laporan"
+              description="Tidak ada laporan dengan status ini."
+            />
+          ) : role === "admin" ? (
+            <EmptyState
+              title="Belum ada laporan masuk"
+              description="Laporan dari mahasiswa akan tampil di sini."
+            />
+          ) : (
+            <EmptyState
+              title="Belum ada laporan"
+              description="Laporan yang Anda kirim akan tampil di sini."
+              actionLabel="Buat Laporan"
+              onAction={() => router.push("/laporan-kerusakan")}
+            />
+          )
         ) : null}
         {!isLoading ? visibleItems.map(({ report, imageUrl }) => (
           <TouchableOpacity
@@ -223,7 +228,7 @@ export default function RiwayatPelaporanScreen() {
                   {report.room || report.location}
                   {report.building ? `, ${report.building}` : ""}
                 </Text>
-                <ReportStatusBadge status={(report.status ?? "dikirim") as ReportStatus} />
+                <ReportStatusBadge status={report.status ?? "dikirim"} />
               </View>
               <Text style={[typography.caption, { color: colors.primary800 }]} numberOfLines={1}>
                 {report.damage_type ?? "Kerusakan fasilitas"}

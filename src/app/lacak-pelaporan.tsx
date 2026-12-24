@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect, useRouter } from "expo-router";
+import { Redirect, useFocusEffect, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
@@ -22,14 +22,15 @@ import { colors } from "../theme/colors";
 import { spacing } from "../theme/spacing";
 import { typography } from "../theme/typography";
 import type { FacilityReportRow } from "../services/reportService";
-import { getReportErrorMessage, reportService } from "../services/reportService";
+import {
+  getReportErrorMessage,
+  isActiveReport,
+  reportService,
+} from "../services/reportService";
 import {
   ensureNotificationSetup,
   syncActiveReportNotification,
 } from "../services/localNotificationService";
-
-const isActiveReport = (report: FacilityReportRow) =>
-  ["dikirim", "diterima", "diproses"].includes(report.status ?? "dikirim");
 
 export default function LacakPelaporanScreen() {
   const router = useRouter();
@@ -49,10 +50,7 @@ export default function LacakPelaporanScreen() {
       return;
     }
     try {
-      const data =
-        role === "admin"
-          ? await reportService.getAllReports()
-          : await reportService.getUserReports(userId);
+      const data = await reportService.getReportsFor(userId, role === "admin");
       if (!active || active()) {
         const activeReports = data.filter(isActiveReport);
         setReports(activeReports);
@@ -87,7 +85,8 @@ export default function LacakPelaporanScreen() {
     );
   }, [reports, search]);
 
-  if (!isReady || !isAuthenticated) return null;
+  if (!isReady) return null;
+  if (!isAuthenticated) return <Redirect href="/login" />;
 
   return (
     <SafeAreaView

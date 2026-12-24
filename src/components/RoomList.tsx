@@ -15,12 +15,10 @@ import type { Location } from "../types/location";
 import { colors } from "../theme/colors";
 
 interface RoomListProps {
-  search?: string;
   reloadSignal?: number;
 }
 
 export const RoomList = React.memo(function RoomList({
-  search,
   reloadSignal,
 }: RoomListProps) {
   const router = useRouter();
@@ -57,15 +55,8 @@ export const RoomList = React.memo(function RoomList({
     };
   }, [tick, reloadSignal]);
 
-  const keyword = (search ?? "").trim().toLowerCase();
-  const displayedLocations = keyword
-    ? locations.filter((location) =>
-        location.name.toLowerCase().includes(keyword)
-      )
-    : locations;
-
   // Batasi render kartu; API mengembalikan ratusan lokasi
-  const renderedLocations = displayedLocations.slice(0, 10);
+  const renderedLocations = locations.slice(0, 10);
 
   const renderLocationItem = useCallback(
     ({ item: location }: { item: Location }) => (
@@ -266,14 +257,13 @@ export const RoomList = React.memo(function RoomList({
               ]}
               activeOpacity={0.85}
               onPress={() => setTick((t) => t + 1)}
-              disabled={loading}
             >
               <Text style={styles.actionButtonText}>Coba Lagi</Text>
             </TouchableOpacity>
           </View>
         )}
 
-        {!loading && !error && displayedLocations.length === 0 && (
+        {!loading && !error && locations.length === 0 && (
           <Text style={{ color: colors.textMuted, paddingVertical: 12 }}>
             Lokasi tidak ditemukan
           </Text>
@@ -286,7 +276,9 @@ export const RoomList = React.memo(function RoomList({
     <FlatList
       horizontal
       data={renderedLocations}
-      keyExtractor={(location) => location.name}
+      keyExtractor={(location) =>
+        `${location.name}-${location.latitude}-${location.longitude}`
+      }
       renderItem={renderLocationItem}
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={{

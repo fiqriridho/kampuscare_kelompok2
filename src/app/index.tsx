@@ -1,16 +1,8 @@
-import { useEffect } from "react";
-import { useRouter } from "expo-router";
+import { Redirect } from "expo-router";
 import { useAuth } from "../context/AuthContext";
 
 export default function IndexRedirect() {
-  const router = useRouter();
-  const { isReady } = useAuth();
-
-  useEffect(() => {
-    if (isReady) {
-      router.replace("/login");
-    }
-  }, [isReady, router]);
-
-  return null;
+  const { isReady, isAuthenticated } = useAuth();
+  if (!isReady) return null;
+  return <Redirect href={isAuthenticated ? "/(tabs)/dashboard" : "/login"} />;
 }

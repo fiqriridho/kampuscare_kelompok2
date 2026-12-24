@@ -19,7 +19,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../context/AuthContext";
 import { useReportDraft } from "../../context/ReportDraftContext";
 import type { FacilityReportRow } from "../../services/reportService";
-import { getReportErrorMessage, reportService } from "../../services/reportService";
+import {
+  getReportErrorMessage,
+  isActiveReport,
+  reportService,
+} from "../../services/reportService";
 import { Button } from "../../components/ui/Button";
 import { Banner } from "../../components/ui/Banner";
 import { Card } from "../../components/ui/Card";
@@ -67,7 +71,6 @@ export default function ProfilScreen() {
   const { email, isReady, isAuthenticated, role, signOut, userId } = useAuth();
   const { clearDraft } = useReportDraft();
   const [reports, setReports] = useState<FacilityReportRow[]>([]);
-  const [localReportCount, setLocalReportCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -80,13 +83,9 @@ export default function ProfilScreen() {
       return;
     }
     try {
-      const data =
-        role === "admin"
-          ? await reportService.getAllReports()
-          : await reportService.getUserReports(userId);
+      const data = await reportService.getReportsFor(userId, role === "admin");
       if (!active || active()) {
         setReports(data);
-        setLocalReportCount(0);
         setError("");
       }
     } catch (loadError) {
@@ -141,9 +140,7 @@ export default function ProfilScreen() {
 
   if (!isReady || !isAuthenticated) return null;
 
-  const activeCount = reports.filter((report) =>
-    ["dikirim", "diterima", "diproses"].includes(getStatus(report))
-  ).length;
+  const activeCount = reports.filter(isActiveReport).length;
   const processingCount = reports.filter((report) =>
     ["diterima", "diproses"].includes(getStatus(report))
   ).length;
@@ -189,12 +186,12 @@ export default function ProfilScreen() {
             <View style={profileStyles.statsRow}>
               {isLoading ? (
                 <ActivityIndicator color={colors.primary600} />
-              ) : error && reports.length === 0 && localReportCount === 0 ? (
+              ) : error && reports.length === 0 ? (
                 <Text style={profileStyles.statsError}>Ringkasan belum tersedia</Text>
               ) : (
                 <>
                   <View style={profileStyles.statItem}>
-                    <Text style={profileStyles.statValue}>{reports.length + localReportCount}</Text>
+                    <Text style={profileStyles.statValue}>{reports.length}</Text>
                     <Text style={profileStyles.statLabel}>Total laporan</Text>
                   </View>
                   <View style={profileStyles.statDivider} />

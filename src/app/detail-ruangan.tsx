@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
+  ActivityIndicator,
   Platform,
   SafeAreaView,
   ScrollView,
@@ -8,12 +9,21 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 
 import { RoomStatus, rooms } from "../data/rooms";
 import { useReportDraft } from "../context/ReportDraftContext";
+import { useAuth } from "../context/AuthContext";
+import { ReportStatusBadge } from "../components/ui/ReportStatusBadge";
+import {
+  getReportErrorMessage,
+  isActiveReport,
+  reportService,
+  type FacilityReportRow,
+} from "../services/reportService";
+import { formatDate } from "../utils/formatDate";
 import { styles as globalStyles } from "../style/UIstyles";
 import { colors } from "../theme/colors";
 import { spacing } from "../theme/spacing";
@@ -34,6 +44,45 @@ export default function DetailRuanganScreen() {
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
   const roomId = typeof id === "string" ? id : undefined;
   const room = rooms.find((item) => item.id === roomId);
+  const { role } = useAuth();
+  const isAdmin = role === "admin";
+  const [roomReports, setRoomReports] = useState<FacilityReportRow[]>([]);
+  const [reportsLoading, setReportsLoading] = useState(false);
+  const [reportsError, setReportsError] = useState("");
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!isAdmin || !room) return undefined;
+      let active = true;
+      setReportsLoading(true);
+      reportService
+        .getAllReports()
+        .then((data) => {
+          if (!active) return;
+          setRoomReports(
+            data.filter(
+              (report) =>
+                report.room === room.name && report.building === room.building
+            )
+          );
+          setReportsError("");
+        })
+        .catch((error: unknown) => {
+          if (active) setReportsError(getReportErrorMessage(error));
+        })
+        .finally(() => {
+          if (active) setReportsLoading(false);
+        });
+      return () => {
+        active = false;
+      };
+    }, [isAdmin, room])
+  );
+
+  const activeCount = useMemo(
+    () => roomReports.filter(isActiveReport).length,
+    [roomReports]
+  );
 
   const handleBack = () => router.back();
   const handleGoHome = () => router.replace("/(tabs)/dashboard");
@@ -176,16 +225,77 @@ export default function DetailRuanganScreen() {
             </View>
           </View>
 
-          {/* Action Button */}
-          <TouchableOpacity
-            style={globalStyles.submitButton}
-            activeOpacity={0.85}
-            onPress={handleReport}
-          >
-            <Text style={globalStyles.submitButtonText}>
-              Laporkan Kendala di Ruangan Ini
-            </Text>
-          </TouchableOpacity>
+          {isAdmin ? (
+            <>
+              <View style={globalStyles.card}>
+                <Text style={globalStyles.sectionTitle}>Laporan di Ruangan Ini</Text>
+                <Text style={globalStyles.sectionDescription}>
+                  {roomReports.length} laporan · {activeCount} aktif ·{" "}
+                  {roomReports.length - activeCount} selesai/ditolak
+                </Text>
+
+                {reportsLoading ? (
+                  <ActivityIndicator color={colors.primary600} />
+                ) : reportsError ? (
+                  <Text style={detailStyles.errorText}>{reportsError}</Text>
+                ) : roomReports.length === 0 ? (
+                  <Text style={globalStyles.sectionDescription}>
+                    Belum ada laporan kerusakan untuk ruangan ini.
+                  </Text>
+                ) : (
+                  roomReports.map((report, index) => (
+                    <TouchableOpacity
+                      key={report.id}
+                      style={[
+                        globalStyles.infoRow,
+                        index === roomReports.length - 1 && { borderBottomWidth: 0 },
+                      ]}
+                      activeOpacity={0.8}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Buka laporan ${report.ticket_code ?? report.id}`}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/detail-laporan",
+                          params: { id: report.id },
+                        })
+                      }
+                    >
+                      <View style={detailStyles.reportInfo}>
+                        <Text style={detailStyles.facilityItem} numberOfLines={1}>
+                          {report.damage_type ?? "Kerusakan fasilitas"}
+                        </Text>
+                        <Text style={detailStyles.reportMeta} numberOfLines={1}>
+                          {report.ticket_code ?? "Tanpa tiket"} ·{" "}
+                          {formatDate(report.created_at)}
+                        </Text>
+                      </View>
+                      <ReportStatusBadge status={report.status ?? "dikirim"} compact />
+                    </TouchableOpacity>
+                  ))
+                )}
+              </View>
+
+              <TouchableOpacity
+                style={globalStyles.submitButton}
+                activeOpacity={0.85}
+                onPress={() => router.push("/riwayat-pelaporan")}
+              >
+                <Text style={globalStyles.submitButtonText}>
+                  Kelola Semua Laporan
+                </Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <TouchableOpacity
+              style={globalStyles.submitButton}
+              activeOpacity={0.85}
+              onPress={handleReport}
+            >
+              <Text style={globalStyles.submitButtonText}>
+                Laporkan Kendala di Ruangan Ini
+              </Text>
+            </TouchableOpacity>
+          )}
             </>
           )}
         </View>
@@ -292,6 +402,18 @@ const detailStyles = StyleSheet.create({
   facilityItem: {
     fontWeight: "600",
     color: colors.textBody,
+  },
+  reportInfo: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+    marginRight: spacing.sm,
+  },
+  reportMeta: {
+    color: colors.textMuted,
+  },
+  errorText: {
+    color: colors.errorText,
   },
   backButton: {
     alignSelf: "flex-start",

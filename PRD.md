@@ -2,6 +2,10 @@
 
 Acuan: soal live coding Modul 6 (*Push Notification*) pada repo `kampuscare_kelompok2`.
 
+> **Status repo saat ini:** fitur Status Aktif sudah ada (`syncActiveReportNotification` di `src/services/localNotificationService.ts`, dipanggil dari `src/app/lacak-pelaporan.tsx`), begitu juga listener perutean di `src/app/_layout.tsx`.
+> Aplikasi juga sudah punya **remote push** (Expo Push Token, `src/services/pushNotificationService.ts`, layar `/push`) untuk rubrik tugas.
+> Larangan "tidak perlu remote push" di bawah hanya berlaku untuk **pengerjaan saat live coding**; jangan hapus atau ubah fitur push yang sudah ada.
+
 ## Ketentuan Live Coding
 - Fokus **100% notifikasi lokal** (`expo-notifications`), **tidak perlu** remote push / Expo Push Token / FCM.
 - Pilih opsi **Status Aktif**: tampil selama kondisi aktif, hilang otomatis saat selesai.
@@ -39,7 +43,7 @@ Acuan: soal live coding Modul 6 (*Push Notification*) pada repo `kampuscare_kelo
 ## Orang 1 — Service Notifikasi & Sinkronisasi Status Aktif
 
 **Fokus file:**
-- `src/services/localNotificationService.ts` *(file baru)*
+- `src/services/localNotificationService.ts` *(sudah ada; tulis ulang bagian Status Aktif saat live coding)*
 - `src/app/lacak-pelaporan.tsx` *(panggil fungsi sinkronisasi)*
 
 **Tugas:**

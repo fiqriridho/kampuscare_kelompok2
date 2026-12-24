@@ -20,16 +20,9 @@ export const locationService = {
     if (!Array.isArray(raw)) {
       throw new Error("Format response API tidak valid");
     }
-
-    return raw.map((item): Location => {
-      if (!isLocation(item)) {
-        throw new Error("Struktur data lokasi tidak sesuai");
-      }
-      return {
-        name: item.name,
-        latitude: item.latitude,
-        longitude: item.longitude,
-      };
-    });
+    if (!raw.every(isLocation)) {
+      throw new Error("Struktur data lokasi tidak sesuai");
+    }
+    return raw;
   },
 };

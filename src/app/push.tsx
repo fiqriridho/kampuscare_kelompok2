@@ -13,7 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
@@ -276,7 +276,8 @@ export default function PushNotificationScreen() {
     }
   };
 
-  if (!isReady || !isAuthenticated) return null;
+  if (!isReady) return null;
+  if (!isAuthenticated) return <Redirect href="/login" />;
 
   return (
     <SafeAreaView edges={["top"]} style={styles.safeArea}>

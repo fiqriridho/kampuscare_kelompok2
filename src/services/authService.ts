@@ -26,7 +26,7 @@ export function formatAuthError(error: unknown): string {
   if (msg.includes("invalid login credentials")) {
     return "Email atau password salah. Silakan periksa kembali.";
   }
-  if (msg.includes("user already registered") || msg.includes("already registered")) {
+  if (msg.includes("already registered")) {
     return "Email sudah terdaftar. Silakan gunakan email lain atau login.";
   }
   if (msg.includes("password should be at least 6 characters")) {
@@ -50,32 +50,16 @@ export function formatAuthError(error: unknown): string {
   return "Autentikasi gagal karena server tidak memberikan detail error. Periksa koneksi dan konfigurasi Supabase.";
 }
 
-export interface SignUpMetadata {
-  callsign?: string;
-}
-
 export const authService = {
   async resetPassword(email: string) {
     const normalizedEmail = email.trim().toLowerCase();
     const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail);
     if (error) throw error;
   },
-  async signUp(email: string, password: string, metadata?: SignUpMetadata) {
-    const normalizedEmail = email.trim().toLowerCase();
-    const cleanedMetadata = metadata
-      ? {
-          ...(metadata.callsign?.trim()
-            ? { callsign: metadata.callsign.trim() }
-            : {}),
-        }
-      : undefined;
-    const hasMetadata =
-      cleanedMetadata !== undefined && Object.keys(cleanedMetadata).length > 0;
-
+  async signUp(email: string, password: string) {
     const { data, error } = await supabase.auth.signUp({
-      email: normalizedEmail,
+      email: email.trim().toLowerCase(),
       password,
-      ...(hasMetadata ? { options: { data: cleanedMetadata } } : {}),
     });
 
     if (error) {
@@ -89,7 +73,6 @@ export const authService = {
     }
 
     if (
-      data.user &&
       Array.isArray(data.user.identities) &&
       data.user.identities.length === 0
     ) {
@@ -140,13 +123,5 @@ export const authService = {
     if (error) {
       throw error;
     }
-  },
-
-  async getSession() {
-    const { data, error } = await supabase.auth.getSession();
-    if (error) {
-      throw error;
-    }
-    return data.session;
   },
 };

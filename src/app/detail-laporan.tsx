@@ -11,7 +11,7 @@ import {
 import { Image } from "expo-image";
 import * as Sharing from "expo-sharing";
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
@@ -146,7 +146,7 @@ export default function DetailLaporanScreen() {
       setStatusNote("");
       setStatusFeedback({
         variant: "info",
-        message: `Status diperbarui ke ${reportStatusLabel(nextStatus)} dan notifikasi dikirim ke pelapor.`,
+        message: `Status diperbarui ke ${reportStatusLabel(nextStatus)}.`,
       });
       await loadDetails();
     } catch (updateError) {
@@ -174,7 +174,8 @@ export default function DetailLaporanScreen() {
     }
   };
 
-  if (!isReady || !isAuthenticated) return null;
+  if (!isReady) return null;
+  if (!isAuthenticated) return <Redirect href="/login" />;
 
   const report = details?.report;
   const currentStatus = report?.status ?? "dikirim";
@@ -338,6 +339,27 @@ export default function DetailLaporanScreen() {
               <InfoRow label="Ruangan" value={report.room ?? "Belum diisi"} />
               <InfoRow label="Jenis kerusakan" value={report.damage_type ?? "Belum tersedia"} />
               <InfoRow label="Keparahan" value={report.severity ?? "Belum tersedia"} />
+              {report.latitude !== null && report.longitude !== null ? (
+                <>
+                  <InfoRow
+                    label="Lokasi GPS"
+                    value={`${report.latitude.toFixed(6)}, ${report.longitude.toFixed(6)}`}
+                  />
+                  <TouchableOpacity
+                    onPress={() =>
+                      void Linking.openURL(
+                        `https://www.google.com/maps/search/?api=1&query=${report.latitude},${report.longitude}`
+                      ).catch(() => setError("Peta tidak dapat dibuka."))
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel="Buka lokasi di peta"
+                    style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, borderRadius: spacing.radiusControl, backgroundColor: colors.primary50 }}
+                  >
+                    <Ionicons name="map-outline" size={18} color={colors.primary800} />
+                    <Text style={[typography.label, { color: colors.primary800 }]}>Buka di Peta</Text>
+                  </TouchableOpacity>
+                </>
+              ) : null}
               <View style={{ gap: spacing.xs }}>
                 <Text style={[typography.label, { color: colors.textMuted }]}>Deskripsi</Text>
                 <Text style={[typography.body, { color: colors.textStrong }]}>{report.description}</Text>

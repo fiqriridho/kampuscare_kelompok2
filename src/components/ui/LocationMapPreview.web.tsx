@@ -1,9 +1,5 @@
 import { createElement } from "react";
-
-type Coordinates = {
-  latitude: number;
-  longitude: number;
-};
+import type { Coordinates } from "../../types/location";
 
 export function LocationMapPreview({
   coordinates,

@@ -25,6 +25,8 @@ function PushTokenRegistrar() {
 
   React.useEffect(() => {
     if (!isReady || !isAuthenticated || !userId || Platform.OS === "web") {
+      // Token is deleted on sign-out; re-register on next sign-in.
+      if (isReady && !isAuthenticated) registeredUserRef.current = null;
       return;
     }
     if (registeredUserRef.current === userId) return;

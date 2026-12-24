@@ -26,7 +26,12 @@ import { useReportDraft } from "../../context/ReportDraftContext";
 import { DAMAGE_TYPES, type DamageType } from "../../data/damageTypes";
 import { rooms } from "../../data/rooms";
 import type { FacilityReportRow } from "../../services/reportService";
-import { getReportErrorMessage, reportService } from "../../services/reportService";
+import {
+  getReportErrorMessage,
+  isActiveReport,
+  reportService,
+} from "../../services/reportService";
+import { formatDate } from "../../utils/formatDate";
 import { colors } from "../../theme/colors";
 import { spacing } from "../../theme/spacing";
 import { typography } from "../../theme/typography";
@@ -41,16 +46,6 @@ const DAMAGE_ICONS: Record<DamageType, IconName> = {
   "Bangunan (atap, dinding, lantai)": "business-outline",
   "Jaringan/IT": "wifi-outline",
   Lainnya: "ellipsis-horizontal-circle-outline",
-};
-
-const formatDate = (value: string) => {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Tanggal tidak tersedia";
-  return date.toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
 };
 
 export default function Dashboard() {
@@ -76,10 +71,7 @@ export default function Dashboard() {
     }
 
     try {
-      const data =
-        role === "admin"
-          ? await reportService.getAllReports()
-          : await reportService.getUserReports(userId);
+      const data = await reportService.getReportsFor(userId, role === "admin");
       if (!active || active()) {
         setReports(data);
         setReportsError("");
@@ -120,10 +112,7 @@ export default function Dashboard() {
     [showAllCategories]
   );
   const activeReportCount = useMemo(
-    () =>
-      reports.filter((report) =>
-        ["dikirim", "diterima", "diproses"].includes(report.status ?? "dikirim")
-      ).length,
+    () => reports.filter(isActiveReport).length,
     [reports]
   );
   const displayName = email?.split("@")[0] || "Mahasiswa";
@@ -270,6 +259,7 @@ export default function Dashboard() {
         </View>
 
         <View style={dashboardStyles.content}>
+          {role !== "admin" ? (
           <View style={dashboardStyles.section}>
             <View style={dashboardStyles.sectionHeader}>
               <Text style={dashboardStyles.sectionTitle}>Kategori Kerusakan</Text>
@@ -305,6 +295,7 @@ export default function Dashboard() {
               ))}
             </View>
           </View>
+          ) : null}
 
           <View style={dashboardStyles.section}>
             <View style={dashboardStyles.sectionHeader}>

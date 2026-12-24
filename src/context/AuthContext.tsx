@@ -9,6 +9,7 @@ import React, {
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { authService } from "../services/authService";
+import { unregisterCurrentPushToken } from "../services/pushNotificationService";
 
 export type UserRole = "mahasiswa" | "admin";
 
@@ -91,6 +92,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     try {
+      // Must run while still authenticated (RLS delete own).
+      await unregisterCurrentPushToken().catch(() => undefined);
       await authService.signOut();
       setSession(null);
       setStorageError("");
