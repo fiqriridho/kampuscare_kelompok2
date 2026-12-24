@@ -223,6 +223,23 @@ export default function ProfilScreen() {
             />
           </View>
 
+          <Text style={profileStyles.sectionTitle}>Notifikasi</Text>
+          <View style={profileStyles.menuGroup}>
+            <MenuRow
+              icon="notifications-outline"
+              title="Notifikasi & Pengingat"
+              subtitle="Atur pengingat laporan kerusakan"
+              onPress={() => router.push("/local")}
+            />
+            <View style={profileStyles.menuDivider} />
+            <MenuRow
+              icon="phone-portrait-outline"
+              title="Token Push"
+              subtitle="Daftarkan perangkat dan salin token push"
+              onPress={() => router.push("/push")}
+            />
+          </View>
+
           <View style={profileStyles.bottom}>
             <Button
               label="Keluar"

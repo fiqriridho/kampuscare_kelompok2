@@ -105,6 +105,18 @@ export default function RootLayout() {
               headerShown: false,
             }}
           />
+          <Stack.Screen
+            name="local"
+            options={{
+              title: "Notifikasi & Pengingat",
+            }}
+          />
+          <Stack.Screen
+            name="push"
+            options={{
+              title: "Token Push",
+            }}
+          />
         </Stack>
       </AuthProvider>
     </ReportDraftProvider>
