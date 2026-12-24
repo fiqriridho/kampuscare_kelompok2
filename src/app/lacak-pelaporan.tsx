@@ -23,6 +23,10 @@ import { spacing } from "../theme/spacing";
 import { typography } from "../theme/typography";
 import type { FacilityReportRow } from "../services/reportService";
 import { localReportService } from "../services/localReportService";
+import {
+  ensureNotificationSetup,
+  syncActiveReportNotification,
+} from "../services/localNotificationService";
 
 const isActiveReport = (report: FacilityReportRow) =>
   ["dikirim", "diterima", "diproses"].includes(report.status ?? "dikirim");
@@ -37,15 +41,19 @@ export default function LacakPelaporanScreen() {
   const [error, setError] = useState("");
 
   const loadReports = useCallback(async (active?: () => boolean) => {
+    void ensureNotificationSetup();
     if (!userId) {
       setError("Sesi akun tidak tersedia. Silakan masuk kembali.");
       setIsLoading(false);
+      void syncActiveReportNotification(0);
       return;
     }
     try {
       const { reports: data } = await localReportService.getUserReportHistory(userId);
       if (!active || active()) {
-        setReports(data.filter(isActiveReport));
+        const activeReports = data.filter(isActiveReport);
+        setReports(activeReports);
+        void syncActiveReportNotification(activeReports.length);
         setError("");
       }
     } catch (loadError) {
