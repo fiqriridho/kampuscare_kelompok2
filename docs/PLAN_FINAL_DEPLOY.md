@@ -41,10 +41,11 @@ Branch target: `praktikum`
 ---
 
 ## Fase 4 — Konfigurasi Build Android (`app.json` & `eas.json`)
-- [ ] Buat `eas.json` di root dengan profile:
+- [x] Buat `eas.json` di root dengan profile:
   - `development` (`developmentClient: true`, `android.buildType: "apk"`)
   - `preview` (`distribution: "internal"`, `android.buildType: "apk"`)
-- [ ] Audit `app.json` (`name`, `version`, `android.versionCode`, `android.package`, `googleServicesFile`, `permissions`, `extra.eas.projectId`, `owner`).
+  - `production` (`autoIncrement: true`, `android.buildType: "app-bundle"`)
+- [x] Audit `app.json` (`name: "KampusCare"`, `version: "1.0.0"`, `android.versionCode: 1`, `android.package`, `googleServicesFile`, `permissions`, `extra.eas.projectId`, `owner`).
 - [ ] Pastikan kredensial **FCM v1 Service Account** sudah ter-upload di Expo Dashboard (`npx eas-cli credentials`).
 - [ ] Daftarkan `EXPO_PUBLIC_SUPABASE_URL` dan `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` di **EAS Environment Variables / Secrets**.
 

@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
 import {
   BackHandler,
-  FlatList,
   Platform,
   RefreshControl,
   ScrollView,
