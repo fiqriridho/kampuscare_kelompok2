@@ -23,7 +23,7 @@ import { colors } from "../theme/colors";
 import { spacing } from "../theme/spacing";
 import { typography } from "../theme/typography";
 import type { FacilityReportRow, ReportStatus } from "../services/reportService";
-import { localReportService } from "../services/localReportService";
+import { getReportErrorMessage, reportService } from "../services/reportService";
 
 type Filter = "semua" | "dikirim" | "diproses" | "selesai";
 type ReportListItem = {
@@ -49,7 +49,7 @@ export default function RiwayatPelaporanScreen() {
   const { afterSubmit } = useLocalSearchParams<{
     afterSubmit?: string | string[];
   }>();
-  const { userId, isReady, isAuthenticated } = useAuth();
+  const { userId, role, isReady, isAuthenticated } = useAuth();
   const [items, setItems] = useState<ReportListItem[]>([]);
   const [filter, setFilter] = useState<Filter>("semua");
   const [isLoading, setIsLoading] = useState(true);
@@ -66,24 +66,36 @@ export default function RiwayatPelaporanScreen() {
     }
 
     try {
-      const { reports } = await localReportService.getUserReportHistory(userId);
+      const reports =
+        role === "admin"
+          ? await reportService.getAllReports()
+          : await reportService.getUserReports(userId);
+      const nextItems = await Promise.all(
+        reports.map(async (report) => {
+          const firstPhoto = report.photo_urls[0];
+          if (!firstPhoto) return { report, imageUrl: null };
+          try {
+            const imageUrl = await reportService.createSignedUrl(firstPhoto);
+            return { report, imageUrl };
+          } catch {
+            return { report, imageUrl: null };
+          }
+        })
+      );
       if (!active || active()) {
-        setItems(reports.map((report) => ({
-          report,
-          imageUrl: report.photo_urls[0] ?? null,
-        })));
+        setItems(nextItems);
         setError("");
       }
     } catch (loadError) {
       if (!active || active()) {
-        setError(loadError instanceof Error ? loadError.message : "Riwayat lokal gagal dimuat.");
+        setError(getReportErrorMessage(loadError));
       }
     } finally {
       if (!active || active()) {
         setIsLoading(false);
       }
     }
-  }, [userId]);
+  }, [role, userId]);
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -143,7 +155,7 @@ export default function RiwayatPelaporanScreen() {
               { color: colors.textStrong },
             ]}
           >
-            Riwayat Pelaporan
+            {role === "admin" ? "Kelola Laporan Masuk" : "Riwayat Pelaporan"}
           </Text>
         </View>
 

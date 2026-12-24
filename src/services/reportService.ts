@@ -195,6 +195,16 @@ export const reportService = {
     return (data ?? []) as FacilityReportRow[];
   },
 
+  async getAllReports(): Promise<FacilityReportRow[]> {
+    const { data, error } = await supabase
+      .from(CLOUD_TABLE_NAME)
+      .select(REPORT_COLUMNS)
+      .order("created_at", { ascending: false });
+
+    if (error) throw new Error(error.message);
+    return (data ?? []) as FacilityReportRow[];
+  },
+
   async getUserReports(userId: string): Promise<FacilityReportRow[]> {
     const { data, error } = await supabase
       .from(CLOUD_TABLE_NAME)
@@ -208,14 +218,19 @@ export const reportService = {
 
   async getReportById(
     reportId: string,
-    userId: string
+    userId: string,
+    isAdmin = false
   ): Promise<{ report: FacilityReportRow; history: ReportStatusHistoryRow[] } | null> {
-    const { data: report, error: reportError } = await supabase
+    let query = supabase
       .from(CLOUD_TABLE_NAME)
       .select(REPORT_COLUMNS)
-      .eq("id", reportId)
-      .eq("user_id", userId)
-      .maybeSingle();
+      .eq("id", reportId);
+
+    if (!isAdmin) {
+      query = query.eq("user_id", userId);
+    }
+
+    const { data: report, error: reportError } = await query.maybeSingle();
 
     if (reportError) throw new Error(reportError.message);
     if (!report) return null;
@@ -231,6 +246,25 @@ export const reportService = {
       report: report as FacilityReportRow,
       history: (history ?? []) as ReportStatusHistoryRow[],
     };
+  },
+
+  async updateReportStatus(
+    reportId: string,
+    status: ReportStatus,
+    note?: string | null
+  ): Promise<FacilityReportRow> {
+    const { data, error } = await supabase
+      .from(CLOUD_TABLE_NAME)
+      .update({
+        status,
+        status_note: note?.trim() ? note.trim() : null,
+      })
+      .eq("id", reportId)
+      .select(REPORT_COLUMNS)
+      .single();
+
+    if (error) throw new Error(error.message);
+    return data as FacilityReportRow;
   },
 
   async findByTicketCode(

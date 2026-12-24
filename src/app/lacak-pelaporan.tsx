@@ -22,7 +22,7 @@ import { colors } from "../theme/colors";
 import { spacing } from "../theme/spacing";
 import { typography } from "../theme/typography";
 import type { FacilityReportRow } from "../services/reportService";
-import { localReportService } from "../services/localReportService";
+import { getReportErrorMessage, reportService } from "../services/reportService";
 import {
   ensureNotificationSetup,
   syncActiveReportNotification,
@@ -33,7 +33,7 @@ const isActiveReport = (report: FacilityReportRow) =>
 
 export default function LacakPelaporanScreen() {
   const router = useRouter();
-  const { userId, isReady, isAuthenticated } = useAuth();
+  const { userId, role, isReady, isAuthenticated } = useAuth();
   const [reports, setReports] = useState<FacilityReportRow[]>([]);
   const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -49,7 +49,10 @@ export default function LacakPelaporanScreen() {
       return;
     }
     try {
-      const { reports: data } = await localReportService.getUserReportHistory(userId);
+      const data =
+        role === "admin"
+          ? await reportService.getAllReports()
+          : await reportService.getUserReports(userId);
       if (!active || active()) {
         const activeReports = data.filter(isActiveReport);
         setReports(activeReports);
@@ -58,12 +61,12 @@ export default function LacakPelaporanScreen() {
       }
     } catch (loadError) {
       if (!active || active()) {
-        setError(loadError instanceof Error ? loadError.message : "Riwayat lokal gagal dimuat.");
+        setError(getReportErrorMessage(loadError));
       }
     } finally {
       if (!active || active()) setIsLoading(false);
     }
-  }, [userId]);
+  }, [role, userId]);
 
   useFocusEffect(useCallback(() => {
     let active = true;

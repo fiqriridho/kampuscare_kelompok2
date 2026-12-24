@@ -26,7 +26,9 @@ import { DAMAGE_TYPES } from "../data/damageTypes";
 import { LocationMapPreview } from "../components/ui/LocationMapPreview";
 import { useAuth } from "../context/AuthContext";
 import { useReportDraft } from "../context/ReportDraftContext";
-import { localReportService } from "../services/localReportService";
+import { reportService, getReportErrorMessage } from "../services/reportService";
+import { notifyReporterOfSubmittedReport } from "../services/localNotificationService";
+import { notifyAdminsOfNewReport } from "../services/pushNotificationService";
 import { compressPhoto } from "../services/photoService";
 import { styles as globalStyles } from "../style/UIstyles";
 import { colors } from "../theme/colors";
@@ -245,7 +247,7 @@ export default function LaporanKerusakanScreen() {
     updateDraft({ description: descriptionText });
     setIsSubmitting(true);
     try {
-      await localReportService.saveReport({
+      const savedReport = await reportService.createReport({
         building: draft.building.trim(),
         room: draft.room.trim(),
         damageType: draft.damageType,
@@ -256,6 +258,10 @@ export default function LaporanKerusakanScreen() {
         userId,
       });
 
+      // Fire-and-forget: notifikasi gagal tidak menggagalkan submit laporan.
+      void notifyReporterOfSubmittedReport(savedReport);
+      void notifyAdminsOfNewReport(savedReport);
+
       clearDraft();
       setDescriptionText("");
       router.replace({
@@ -265,7 +271,7 @@ export default function LaporanKerusakanScreen() {
     } catch (error) {
       Alert.alert(
         "Gagal Mengirim Laporan",
-        error instanceof Error ? error.message : "Laporan gagal disimpan."
+        getReportErrorMessage(error)
       );
     } finally {
       setIsSubmitting(false);

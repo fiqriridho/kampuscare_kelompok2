@@ -1,5 +1,6 @@
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import React from "react";
+import { Platform } from "react-native";
 import {
   useFonts,
   PlusJakartaSans_400Regular,
@@ -7,15 +8,48 @@ import {
   PlusJakartaSans_600SemiBold,
   PlusJakartaSans_700Bold,
 } from "@expo-google-fonts/plus-jakarta-sans";
+import * as Notifications from "expo-notifications";
 import * as SplashScreen from "expo-splash-screen";
-import { AuthProvider } from "../context/AuthContext";
+import { AuthProvider, useAuth } from "../context/AuthContext";
 import { ReportDraftProvider } from "../context/ReportDraftContext";
+import {
+  registerForPushNotificationsAsync,
+  savePushTokenToSupabase,
+} from "../services/pushNotificationService";
 import { colors } from "../theme/colors";
 import { typography } from "../theme/typography";
+
+function PushTokenRegistrar() {
+  const { isAuthenticated, isReady, userId } = useAuth();
+  const registeredUserRef = React.useRef<string | null>(null);
+
+  React.useEffect(() => {
+    if (!isReady || !isAuthenticated || !userId || Platform.OS === "web") {
+      return;
+    }
+    if (registeredUserRef.current === userId) return;
+    registeredUserRef.current = userId;
+
+    void registerForPushNotificationsAsync()
+      .then((result) => {
+        if (result.token) {
+          return savePushTokenToSupabase(userId, result.token);
+        }
+        return undefined;
+      })
+      .catch(() => {
+        // Non-blocking: auto-register may fail in Expo Go / simulator.
+      });
+  }, [isAuthenticated, isReady, userId]);
+
+  return null;
+}
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  const router = useRouter();
+  const lastHandledResponseRef = React.useRef<string | null>(null);
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_400Regular,
     PlusJakartaSans_500Medium,
@@ -27,9 +61,98 @@ export default function RootLayout() {
     if (fontsLoaded || fontError) void SplashScreen.hideAsync();
   }, [fontError, fontsLoaded]);
 
+  const routeFromNotification = React.useCallback(
+    (data?: Record<string, unknown>) => {
+      const screen = typeof data?.screen === "string" ? data.screen : "";
+      const id =
+        data?.id !== undefined && data?.id !== null
+          ? String(data.id).trim()
+          : "";
+
+      if (screen === "/lacak-pelaporan") {
+        router.push("/lacak-pelaporan");
+        return;
+      }
+
+      if (screen === "/push") {
+        router.push("/push");
+        return;
+      }
+
+      if (screen === "/detail-laporan" && id) {
+        router.push({
+          pathname: "/detail-laporan",
+          params: { id },
+        });
+      }
+    },
+    [router]
+  );
+
+  React.useEffect(() => {
+    if (Platform.OS === "web") return undefined;
+
+    let isMounted = true;
+
+    const handleNotificationResponse = (
+      response: Notifications.NotificationResponse | null
+    ) => {
+      if (!response) return;
+
+      const identifier = response.notification.request.identifier;
+      const date = response.notification.date;
+      const responseKey = `${identifier}:${date}`;
+
+      if (lastHandledResponseRef.current === responseKey) return;
+      lastHandledResponseRef.current = responseKey;
+
+      const payload = response.notification.request.content.data;
+      const data =
+        payload && typeof payload === "object"
+          ? (payload as Record<string, unknown>)
+          : undefined;
+
+      routeFromNotification(data);
+    };
+
+    const receivedSubscription = Notifications.addNotificationReceivedListener(
+      (notification) => {
+        if (__DEV__) {
+          console.log(
+            "[notification:foreground]",
+            notification.request.identifier,
+            notification.request.content.title
+          );
+        }
+      }
+    );
+
+    const responseSubscription =
+      Notifications.addNotificationResponseReceivedListener(
+        handleNotificationResponse
+      );
+
+    void Notifications.getLastNotificationResponseAsync()
+      .then((response) => {
+        if (isMounted && response) {
+          handleNotificationResponse(response);
+        }
+      })
+      .catch(() => {
+        // Ignore cold-start notification read failures.
+      });
+
+    return () => {
+      isMounted = false;
+      receivedSubscription.remove();
+      responseSubscription.remove();
+    };
+  }, [routeFromNotification]);
+
   return (
     <ReportDraftProvider>
       <AuthProvider>
+        <PushTokenRegistrar />
         <Stack
           screenOptions={{
             headerStyle: {
@@ -106,15 +229,9 @@ export default function RootLayout() {
             }}
           />
           <Stack.Screen
-            name="local"
-            options={{
-              title: "Notifikasi & Pengingat",
-            }}
-          />
-          <Stack.Screen
             name="push"
             options={{
-              title: "Token Push",
+              headerShown: false,
             }}
           />
         </Stack>

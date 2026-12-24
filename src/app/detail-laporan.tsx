@@ -4,6 +4,7 @@ import {
   Linking,
   ScrollView,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -22,7 +23,8 @@ import { colors } from "../theme/colors";
 import { spacing } from "../theme/spacing";
 import { typography } from "../theme/typography";
 import type { FacilityReportRow, ReportStatus, ReportStatusHistoryRow } from "../services/reportService";
-import { localReportService } from "../services/localReportService";
+import { getReportErrorMessage, reportService } from "../services/reportService";
+import { notifyReporterOfStatusChange } from "../services/pushNotificationService";
 
 type ReportDetails = {
   report: FacilityReportRow;
@@ -49,10 +51,16 @@ const formatDateTime = (value: string) => {
 export default function DetailLaporanScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
-  const { userId, isReady, isAuthenticated } = useAuth();
+  const { userId, role, isReady, isAuthenticated } = useAuth();
   const reportId = typeof id === "string" ? id : undefined;
   const [details, setDetails] = useState<ReportDetails | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [statusNote, setStatusNote] = useState("");
+  const [statusFeedback, setStatusFeedback] = useState<{
+    variant: "info" | "error";
+    message: string;
+  } | null>(null);
   const [error, setError] = useState("");
 
   const loadDetails = useCallback(async (active?: () => boolean) => {
@@ -63,28 +71,93 @@ export default function DetailLaporanScreen() {
     }
 
     try {
-      const report = await localReportService.getUserReportById(reportId, userId);
-      if (!report) {
-        setDetails(null);
-        setError("Laporan tidak ditemukan atau tidak dapat diakses.");
+      const result = await reportService.getReportById(
+        reportId,
+        userId,
+        role === "admin"
+      );
+      if (!result) {
+        if (!active || active()) {
+          setDetails(null);
+          setError("Laporan tidak ditemukan atau tidak dapat diakses.");
+        }
         return;
       }
 
-      const photoUrls = report.photo_urls;
-      const documentUrl = report.document_url;
+      const photoUrls = await Promise.all(
+        result.report.photo_urls.map(async (path) => {
+          try {
+            return await reportService.createSignedUrl(path);
+          } catch {
+            return path;
+          }
+        })
+      );
+      let documentUrl: string | null = null;
+      if (result.report.document_url) {
+        try {
+          documentUrl = await reportService.createSignedUrl(
+            result.report.document_url
+          );
+        } catch {
+          documentUrl = result.report.document_url;
+        }
+      }
 
       if (!active || active()) {
-        setDetails({ report, history: [], photoUrls, documentUrl });
+        setDetails({
+          report: result.report,
+          history: result.history,
+          photoUrls,
+          documentUrl,
+        });
         setError("");
       }
     } catch (loadError) {
       if (!active || active()) {
-        setError(loadError instanceof Error ? loadError.message : "Detail laporan gagal dimuat.");
+        setError(getReportErrorMessage(loadError));
       }
     } finally {
       if (!active || active()) setIsLoading(false);
     }
-  }, [reportId, userId]);
+  }, [reportId, role, userId]);
+
+  const handleUpdateStatus = async (nextStatus: ReportStatus) => {
+    if (!details?.report || isUpdatingStatus || role !== "admin") return;
+    setIsUpdatingStatus(true);
+    setStatusFeedback(null);
+    try {
+      const updated = await reportService.updateReportStatus(
+        details.report.id,
+        nextStatus,
+        statusNote
+      );
+      if (updated.user_id) {
+        void notifyReporterOfStatusChange(
+          {
+            id: updated.id,
+            user_id: updated.user_id,
+            location: updated.location,
+            ticket_code: updated.ticket_code,
+          },
+          nextStatus
+        );
+      }
+      setStatusNote("");
+      setStatusFeedback({
+        variant: "info",
+        message: `Status diperbarui ke ${reportStatusLabel(nextStatus)} dan notifikasi dikirim ke pelapor.`,
+      });
+      await loadDetails();
+    } catch (updateError) {
+      setStatusFeedback({
+        variant: "error",
+        message: getReportErrorMessage(updateError),
+      });
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -207,6 +280,76 @@ export default function DetailLaporanScreen() {
                 </TouchableOpacity>
               ) : null}
             </Card>
+
+            {role === "admin" ? (
+              <Card style={{ gap: spacing.md }}>
+                <Text style={typography.heading}>Kelola Status (Admin)</Text>
+                {statusFeedback ? (
+                  <Banner
+                    variant={statusFeedback.variant}
+                    message={statusFeedback.message}
+                  />
+                ) : null}
+                <TextInput
+                  value={statusNote}
+                  onChangeText={setStatusNote}
+                  placeholder="Catatan pembaruan (opsional)"
+                  placeholderTextColor={colors.textMuted}
+                  style={{
+                    minHeight: 44,
+                    paddingHorizontal: spacing.md,
+                    borderRadius: spacing.radiusControl,
+                    backgroundColor: colors.fieldSurface,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    color: colors.textStrong,
+                    ...typography.body,
+                  }}
+                />
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+                  {(["diterima", "diproses", "selesai", "ditolak"] as ReportStatus[]).map(
+                    (nextStatus) => {
+                      const active = currentStatus === nextStatus;
+                      return (
+                        <TouchableOpacity
+                          key={nextStatus}
+                          disabled={isUpdatingStatus || active}
+                          onPress={() => void handleUpdateStatus(nextStatus)}
+                          accessibilityRole="button"
+                          style={{
+                            minHeight: 40,
+                            justifyContent: "center",
+                            paddingHorizontal: spacing.md,
+                            borderRadius: spacing.radiusBadge,
+                            backgroundColor: active
+                              ? colors.primary600
+                              : colors.primary50,
+                            borderWidth: 1,
+                            borderColor: active
+                              ? colors.primary600
+                              : colors.border,
+                            opacity: isUpdatingStatus && !active ? 0.6 : 1,
+                          }}
+                        >
+                          <Text
+                            style={[
+                              typography.caption,
+                              {
+                                color: active
+                                  ? colors.surface
+                                  : colors.primary800,
+                              },
+                            ]}
+                          >
+                            {reportStatusLabel(nextStatus)}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    }
+                  )}
+                </View>
+              </Card>
+            ) : null}
 
             <Card style={{ gap: spacing.base }}>
               <Text style={typography.heading}>Linimasa status</Text>

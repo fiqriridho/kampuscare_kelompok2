@@ -64,7 +64,7 @@ function MenuRow({ icon, title, subtitle, badge, onPress }: MenuRowProps) {
 
 export default function ProfilScreen() {
   const router = useRouter();
-  const { email, isReady, isAuthenticated, signOut, userId } = useAuth();
+  const { email, isReady, isAuthenticated, role, signOut, userId } = useAuth();
   const { clearDraft } = useReportDraft();
   const [reports, setReports] = useState<FacilityReportRow[]>([]);
   const [localReportCount, setLocalReportCount] = useState(0);
@@ -174,8 +174,14 @@ export default function ProfilScreen() {
               </View>
             </View>
             <View style={profileStyles.roleBadge}>
-              <Ionicons name="person-outline" size={16} color={colors.primary800} />
-              <Text style={profileStyles.roleText}>Mahasiswa</Text>
+              <Ionicons
+                name={role === "admin" ? "shield-checkmark-outline" : "person-outline"}
+                size={16}
+                color={colors.primary800}
+              />
+              <Text style={profileStyles.roleText}>
+                {role === "admin" ? "Admin" : "Mahasiswa"}
+              </Text>
             </View>
             <View style={profileStyles.statsRow}>
               {isLoading ? (
@@ -223,19 +229,12 @@ export default function ProfilScreen() {
             />
           </View>
 
-          <Text style={profileStyles.sectionTitle}>Notifikasi</Text>
+          <Text style={profileStyles.sectionTitle}>Pengaturan</Text>
           <View style={profileStyles.menuGroup}>
             <MenuRow
               icon="notifications-outline"
-              title="Notifikasi & Pengingat"
-              subtitle="Atur pengingat laporan kerusakan"
-              onPress={() => router.push("/local")}
-            />
-            <View style={profileStyles.menuDivider} />
-            <MenuRow
-              icon="phone-portrait-outline"
-              title="Token Push"
-              subtitle="Daftarkan perangkat dan salin token push"
+              title="Notifikasi & Push"
+              subtitle="Pengingat harian, token push, dan uji notifikasi"
               onPress={() => router.push("/push")}
             />
           </View>

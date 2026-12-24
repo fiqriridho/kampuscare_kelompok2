@@ -10,11 +10,14 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { authService } from "../services/authService";
 
+export type UserRole = "mahasiswa" | "admin";
+
 type AuthContextValue = {
   isAuthenticated: boolean;
   isReady: boolean;
   userId: string | null;
   email: string | null;
+  role: UserRole;
   storageError: string;
   signOut: () => Promise<void>;
 };
@@ -101,16 +104,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const role: UserRole =
+    session?.user.app_metadata?.role === "admin" ? "admin" : "mahasiswa";
+
   const value = useMemo(
     () => ({
       isAuthenticated: Boolean(session),
       isReady,
       userId: session?.user.id ?? null,
       email: session?.user.email ?? null,
+      role,
       storageError,
       signOut,
     }),
-    [session, isReady, storageError, signOut]
+    [session, isReady, role, storageError, signOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
