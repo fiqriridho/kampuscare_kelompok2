@@ -2,8 +2,9 @@ import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 import { AndroidImportance } from "expo-notifications";
 
-export const ACTIVE_REPORT_CHANNEL_ID = "active-report-status";
-export const ACTIVE_REPORT_NOTIFICATION_ID = "active-report-status";
+// [LIVE CODING · STATUS AKTIF] Langkah 1 — channel & ID tetap (agar tidak duplikat)
+// export const ACTIVE_REPORT_CHANNEL_ID = "active-report-status";
+// export const ACTIVE_REPORT_NOTIFICATION_ID = "active-report-status";
 export const DAILY_REMINDER_CHANNEL_ID = "daily-report-reminder";
 export const DAILY_REMINDER_NOTIFICATION_ID = "daily-report-reminder";
 export const QUICK_TEST_NOTIFICATION_ID = "quick-local-test";
@@ -40,11 +41,12 @@ export async function ensureNotificationSetup(): Promise<boolean> {
 
   setupPromise = (async () => {
     try {
-      await ensureChannelSafe(
-        ACTIVE_REPORT_CHANNEL_ID,
-        "Status Laporan Aktif",
-        AndroidImportance.HIGH
-      );
+      // [LIVE CODING · STATUS AKTIF] Langkah 2 — daftarkan channel Android
+      // await ensureChannelSafe(
+      //   ACTIVE_REPORT_CHANNEL_ID,
+      //   "Status Laporan Aktif",
+      //   AndroidImportance.HIGH
+      // );
       await ensureChannelSafe(
         DAILY_REMINDER_CHANNEL_ID,
         "Pengingat Harian Laporan",
@@ -78,47 +80,49 @@ export async function ensureNotificationSetup(): Promise<boolean> {
   return setupPromise;
 }
 
-export async function syncActiveReportNotification(
-  activeCount: number
-): Promise<void> {
-  if (Platform.OS === "web") return;
-
-  try {
-    if (activeCount === 0) {
-      await Notifications.cancelScheduledNotificationAsync(
-        ACTIVE_REPORT_NOTIFICATION_ID
-      );
-      await Notifications.dismissNotificationAsync(
-        ACTIVE_REPORT_NOTIFICATION_ID
-      );
-      return;
-    }
-
-    const hasPermission = await ensureNotificationSetup();
-    if (!hasPermission) return;
-
-    await Notifications.cancelScheduledNotificationAsync(
-      ACTIVE_REPORT_NOTIFICATION_ID
-    );
-    await Notifications.scheduleNotificationAsync({
-      identifier: ACTIVE_REPORT_NOTIFICATION_ID,
-      content: {
-        title: "Laporan aktif",
-        body:
-          activeCount === 1
-            ? "Ada 1 laporan yang masih aktif."
-            : `Ada ${activeCount} laporan yang masih aktif.`,
-        data: { screen: "/lacak-pelaporan" },
-      },
-      trigger:
-        Platform.OS === "android"
-          ? { channelId: ACTIVE_REPORT_CHANNEL_ID }
-          : null,
-    });
-  } catch {
-    // Notification setup or delivery is non-critical to report tracking.
-  }
-}
+// [LIVE CODING · STATUS AKTIF] Langkah 3 — tampil selama ada laporan aktif,
+// hilang otomatis saat jumlahnya 0. Klik → /lacak-pelaporan (routeFromNotification di _layout.tsx).
+// export async function syncActiveReportNotification(
+//   activeCount: number
+// ): Promise<void> {
+//   if (Platform.OS === "web") return;
+//
+//   try {
+//     if (activeCount === 0) {
+//       await Notifications.cancelScheduledNotificationAsync(
+//         ACTIVE_REPORT_NOTIFICATION_ID
+//       );
+//       await Notifications.dismissNotificationAsync(
+//         ACTIVE_REPORT_NOTIFICATION_ID
+//       );
+//       return;
+//     }
+//
+//     const hasPermission = await ensureNotificationSetup();
+//     if (!hasPermission) return;
+//
+//     await Notifications.cancelScheduledNotificationAsync(
+//       ACTIVE_REPORT_NOTIFICATION_ID
+//     );
+//     await Notifications.scheduleNotificationAsync({
+//       identifier: ACTIVE_REPORT_NOTIFICATION_ID,
+//       content: {
+//         title: "Laporan aktif",
+//         body:
+//           activeCount === 1
+//             ? "Ada 1 laporan yang masih aktif."
+//             : `Ada ${activeCount} laporan yang masih aktif.`,
+//         data: { screen: "/lacak-pelaporan" },
+//       },
+//       trigger:
+//         Platform.OS === "android"
+//           ? { channelId: ACTIVE_REPORT_CHANNEL_ID }
+//           : null,
+//     });
+//   } catch {
+//     // Notifikasi tidak boleh mengganggu fitur utama.
+//   }
+// }
 
 export async function notifyReporterOfSubmittedReport(report: {
   id: string;

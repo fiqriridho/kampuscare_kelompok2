@@ -29,7 +29,8 @@ import {
 } from "../services/reportService";
 import {
   ensureNotificationSetup,
-  syncActiveReportNotification,
+  // [LIVE CODING · STATUS AKTIF] Langkah 4 — import fungsi sinkronisasi
+  // syncActiveReportNotification,
 } from "../services/localNotificationService";
 
 export default function LacakPelaporanScreen() {
@@ -46,7 +47,8 @@ export default function LacakPelaporanScreen() {
     if (!userId) {
       setError("Sesi akun tidak tersedia. Silakan masuk kembali.");
       setIsLoading(false);
-      void syncActiveReportNotification(0);
+      // [LIVE CODING · STATUS AKTIF] Langkah 5a — tidak ada sesi → hapus notifikasi
+      // void syncActiveReportNotification(0);
       return;
     }
     try {
@@ -54,7 +56,8 @@ export default function LacakPelaporanScreen() {
       if (!active || active()) {
         const activeReports = data.filter(isActiveReport);
         setReports(activeReports);
-        void syncActiveReportNotification(activeReports.length);
+        // [LIVE CODING · STATUS AKTIF] Langkah 5b — sinkronkan dengan jumlah laporan aktif
+        // void syncActiveReportNotification(activeReports.length);
         setError("");
       }
     } catch (loadError) {
